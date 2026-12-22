@@ -1,12 +1,12 @@
 {
-  "latest_version": "1.0.3",
-  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.3/AcerChargeLimiter_Setup.exe",
-  "sha256": "55810F6A99478323110FD3B1F275B0F36B0BCC5337C567D3677AE9729FFED524",
+  "latest_version": "1.0.4",
+  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.4/AcerChargeLimiter_Setup.exe",
+  "sha256": "16F74355C630CA770178094CD24474F3F18FE263EF3E78A772C83014EEE6DDD4",
   "message": "",
   "title": "",
-  "whats_new": "התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++\nדגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P",
+  "whats_new": "התוכנה נפתחת גם בחשבון Windows שאינו מנהל, ומסבירה כשחסר אישור מנהל",
   "whats_new_i18n": {
-    "en": "The app now opens without a separate Visual C++ installation\nAnother model confirmed working: Acer Aspire AG15-42P"
+    "en": "The app now opens in a non-administrator Windows account, and explains when administrator approval is missing"
   },
   "button_text": "",
   "button_url": "",
@@ -27,6 +27,13 @@
     "he": "גרסה {latest_version} זמינה כעת להורדה!"
   },
   "history": [
+    {
+      "version": "1.0.4",
+      "text": "התוכנה נפתחת גם בחשבון Windows שאינו מנהל, ומסבירה כשחסר אישור מנהל",
+      "text_i18n": {
+        "en": "The app now opens in a non-administrator Windows account, and explains when administrator approval is missing"
+      }
+    },
     {
       "version": "1.0.3",
       "text": "התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++\nדגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P",
