@@ -1,12 +1,12 @@
 {
-  "latest_version": "1.0.1",
-  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.1/AcerChargeLimiter_Setup.exe",
-  "sha256": "7616B6F8BE64E38958FC8EC7904DFE6FBA3AA8AD3D88C0DC3D2C94F784F5BB9B",
+  "latest_version": "1.0.2",
+  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.2/AcerChargeLimiter_Setup.exe",
+  "sha256": "C6C897E693BA4B21F9DF26204C8BF4D981816FD795094CF3DA389F30DF93D20F",
   "message": "",
   "title": "",
-  "whats_new": "אייקון חדש לתוכנה\nהעדכון מאומת לפני ההתקנה\nאפשר להפעיל עדכון אוטומטי\nדיווח על תקלה מהתפריט, בלי פרטים אישיים",
+  "whats_new": "עיצוב חדש, אחיד עם שאר התוכנות של talmidhon\nמסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל\n\"מה חדש\" נפתח בלחיצה מתוך הודעת העדכון",
   "whats_new_i18n": {
-    "en": "New app icon\nUpdates are verified before installing\nOptional automatic updates\nReport a problem from the menu, without personal details"
+    "en": "New look, matching the other talmidhon apps\nCleaner window: the switch itself shows whether the limit is on\n\"What's new\" opens from the update message"
   },
   "button_text": "",
   "button_url": "",
@@ -27,6 +27,13 @@
     "he": "גרסה {latest_version} זמינה כעת להורדה!"
   },
   "history": [
+    {
+      "version": "1.0.2",
+      "text": "עיצוב חדש, אחיד עם שאר התוכנות של talmidhon\nמסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל\n\"מה חדש\" נפתח בלחיצה מתוך הודעת העדכון",
+      "text_i18n": {
+        "en": "New look, matching the other talmidhon apps\nCleaner window: the switch itself shows whether the limit is on\n\"What's new\" opens from the update message"
+      }
+    },
     {
       "version": "1.0.1",
       "text": "אייקון חדש לתוכנה\nהעדכון מאומת לפני ההתקנה\nאפשר להפעיל עדכון אוטומטי\nדיווח על תקלה מהתפריט, בלי פרטים אישיים",
