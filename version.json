@@ -1,12 +1,12 @@
 {
-  "latest_version": "1.0.2",
-  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.2/AcerChargeLimiter_Setup.exe",
-  "sha256": "C6C897E693BA4B21F9DF26204C8BF4D981816FD795094CF3DA389F30DF93D20F",
+  "latest_version": "1.0.3",
+  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.3/AcerChargeLimiter_Setup.exe",
+  "sha256": "55810F6A99478323110FD3B1F275B0F36B0BCC5337C567D3677AE9729FFED524",
   "message": "",
   "title": "",
-  "whats_new": "עיצוב חדש, אחיד עם שאר התוכנות של talmidhon\nמסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל\n\"מה חדש\" נפתח בלחיצה מתוך הודעת העדכון",
+  "whats_new": "התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++\nדגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P",
   "whats_new_i18n": {
-    "en": "New look, matching the other talmidhon apps\nCleaner window: the switch itself shows whether the limit is on\n\"What's new\" opens from the update message"
+    "en": "The app now opens without a separate Visual C++ installation\nAnother model confirmed working: Acer Aspire AG15-42P"
   },
   "button_text": "",
   "button_url": "",
@@ -27,6 +27,13 @@
     "he": "גרסה {latest_version} זמינה כעת להורדה!"
   },
   "history": [
+    {
+      "version": "1.0.3",
+      "text": "התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++\nדגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P",
+      "text_i18n": {
+        "en": "The app now opens without a separate Visual C++ installation\nAnother model confirmed working: Acer Aspire AG15-42P"
+      }
+    },
     {
       "version": "1.0.2",
       "text": "עיצוב חדש, אחיד עם שאר התוכנות של talmidhon\nמסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל\n\"מה חדש\" נפתח בלחיצה מתוך הודעת העדכון",
