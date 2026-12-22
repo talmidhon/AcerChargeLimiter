@@ -1,21 +1,54 @@
-MIT License
+Copyright (c) 2026 talmidhon. All rights reserved.
 
-Copyright (c) 2026 talmidhon
+This software is free to use. Its source code is published for transparency only;
+it is not open source.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+You may, free of charge:
+- download, install and use the software, privately or in a business or institution;
+- give others an unmodified copy of the official download, free of charge and with
+  this notice;
+- read the source code, and build it for your own use to check it.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Without written permission from talmidhon you may not:
+- sell the software or charge for it;
+- distribute a modified version of it;
+- use its source code, in whole or in part, in another product or project,
+  commercial or not.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Permission requests: talmidhon@gmail.com
+
+Third-party components remain under their own licenses. These terms do not limit
+rights that the law or the GitHub Terms of Service give you.
+
+Versions published earlier under the MIT license remain available under that
+license. These terms apply to everything published from this change on.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+TO THE EXTENT PERMITTED BY LAW, TALMIDHON IS NOT LIABLE FOR ANY CLAIM, DAMAGE OR
+OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+--------------------------------------------------------------------------------
+
+כל הזכויות שמורות ל-talmidhon, 2026.
+
+התוכנה חינמית לשימוש. הקוד גלוי לשם שקיפות בלבד, ואינו "קוד פתוח".
+
+מותר, בחינם:
+- להוריד, להתקין ולהשתמש בתוכנה, באופן פרטי, בעסק או במוסד.
+- להעביר לאחרים עותק של הקובץ הרשמי בלי שינוי, בחינם ועם הודעה זו.
+- לקרוא את הקוד, ולבנות ממנו עותק לשימוש עצמי כדי לבדוק אותו.
+
+בלי אישור בכתב מ-talmidhon אסור:
+- למכור את התוכנה או לגבות עליה תשלום.
+- להפיץ גרסה ששונתה.
+- להשתמש בקוד, כולו או חלקו, במוצר או בפרויקט אחר, מסחרי או לא.
+
+בקשות לאישור: talmidhon@gmail.com
+
+רכיבים של אחרים נשארים ברישיון שלהם. התנאים האלה אינם גורעים מזכויות
+שהחוק או תנאי השימוש של GitHub מקנים.
+
+גרסאות שפורסמו קודם ברישיון MIT נשארות ברישיון ההוא. התנאים האלה חלים על כל
+מה שמתפרסם מהשינוי הזה והלאה.
+
+התוכנה ניתנת כמות שהיא, בלי אחריות מכל סוג, ככל שהחוק מתיר.

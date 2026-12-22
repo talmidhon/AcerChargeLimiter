@@ -3,7 +3,6 @@
 [עברית](README.md)
 
 [![Release](https://img.shields.io/github/v/release/talmidhon/AcerChargeLimiter?color=blue&style=flat-square)](https://github.com/talmidhon/AcerChargeLimiter/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE.txt)
 
 A lightweight, modern, native Windows application built with **WinUI 3 (C++/WinRT)** to control battery charging thresholds (80% / 100%) on Acer laptops.
 
@@ -74,7 +73,7 @@ The following Acer laptop series have been verified to support direct WMI charge
 
 ## License
 
-This project is licensed under the **MIT License** - see the [LICENSE.txt](LICENSE.txt) file for details.
+Free to use, including in a business. The source code is available for viewing only - see [LICENSE.txt](LICENSE.txt).
 
 ---
 
