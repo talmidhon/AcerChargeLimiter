@@ -1,0 +1,12 @@
+{
+  "name": "AcerChargeLimiter",
+  "repository": "talmidhon/AcerChargeLimiter",
+  "file": "AcerChargeLimiter_Setup.exe",
+  "type": "installer",
+  "language": "cpp",
+  "target": "AcerChargeLimiter/Kit",
+  "hebrewInCode": 0,
+  "replace": [
+    ".github/workflows/publish-version.yml"
+  ]
+}

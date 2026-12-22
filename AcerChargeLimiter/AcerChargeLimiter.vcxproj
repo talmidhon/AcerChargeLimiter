@@ -35,9 +35,10 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <Version Condition="'$(Version)' == ''">0.0.0</Version>
-    <VersionComma>$(Version.Replace('.', ','))</VersionComma>
-    <VersionCommaCondition>$(VersionComma)</VersionCommaCondition>
+    <Version Condition="'$(Version)' == ''">1.0.1</Version>
+    <VersionFull>$(Version)</VersionFull>
+    <VersionFull Condition="$([System.Version]::Parse('$(Version)').Revision) &lt; 0">$(Version).0</VersionFull>
+    <VersionComma>$(VersionFull.Replace('.', ','))</VersionComma>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <ItemGroup Label="ProjectConfigurations">
@@ -103,7 +104,7 @@
       <AdditionalManifestFiles>app.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ResourceCompile>
-      <PreprocessorDefinitions>VER_FILEVERSION=$(VersionComma),0;VER_FILEVERSION_STR=\"$(Version).0\0\";VER_PRODUCTVERSION=$(VersionComma),0;VER_PRODUCTVERSION_STR=\"$(Version)\0\";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>VER_FILEVERSION=$(VersionComma);VER_FILEVERSION_STR=\"$(VersionFull)\0\";VER_PRODUCTVERSION=$(VersionComma);VER_PRODUCTVERSION_STR=\"$(Version)\0\";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -131,8 +132,12 @@
   <ItemGroup>
     <ClInclude Include="AcerBatteryService.h" />
     <ClInclude Include="AutoStartManager.h" />
-    <ClInclude Include="LocalizationService.h" />
-    <ClInclude Include="Logger.h" />
+    <ClInclude Include="AppState.h" />
+    <ClInclude Include="Kit\KitIdentity.h" />
+    <ClInclude Include="Kit\Native\KitCore.h" />
+    <ClInclude Include="Kit\Native\KitInstaller.h" />
+    <ClInclude Include="Kit\Native\KitSupport.h" />
+    <ClInclude Include="Kit\Native\KitUpdate.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
@@ -143,7 +148,6 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="RtlHelper.h" />
     <ClInclude Include="TrayManager.h" />
-    <ClInclude Include="UpdateManager.h" />
   </ItemGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
@@ -173,9 +177,14 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
+    <None Include="lang\he.json" />
+    <None Include="lang\en.json" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resource.rc" />
+    <ResourceCompile Include="Lang.rc">
+      <AdditionalInputs>lang\he.json;lang\en.json;Kit\lang\he.json;Kit\lang\en.json</AdditionalInputs>
+    </ResourceCompile>
   </ItemGroup>
   <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
     <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>

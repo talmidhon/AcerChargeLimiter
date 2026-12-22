@@ -26,4 +26,5 @@ private:
     SAFEARRAY* CreateByteArray(const std::vector<BYTE>& bytes);
 
     bool m_comInitialized{ false };
+    bool m_testLimit{ true };
 };

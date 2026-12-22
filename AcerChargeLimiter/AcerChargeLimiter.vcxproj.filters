@@ -18,9 +18,13 @@
     <ClInclude Include="pch.h" />
     <ClInclude Include="AcerBatteryService.h" />
     <ClInclude Include="RtlHelper.h" />
-    <ClInclude Include="LocalizationService.h" />
     <ClInclude Include="resource.h" />
-    <ClInclude Include="Logger.h" />
+    <ClInclude Include="AppState.h" />
+    <ClInclude Include="Kit\KitIdentity.h" />
+    <ClInclude Include="Kit\Native\KitCore.h" />
+    <ClInclude Include="Kit\Native\KitInstaller.h" />
+    <ClInclude Include="Kit\Native\KitSupport.h" />
+    <ClInclude Include="Kit\Native\KitUpdate.h" />
     <ClInclude Include="TrayManager.h" />
     <ClInclude Include="AutoStartManager.h" />
   </ItemGroup>
@@ -41,5 +45,6 @@
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Resource.rc" />
+    <ResourceCompile Include="Lang.rc" />
   </ItemGroup>
 </Project>

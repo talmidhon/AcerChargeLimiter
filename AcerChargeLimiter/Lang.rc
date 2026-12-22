@@ -1,0 +1,4 @@
+KIT_HE RCDATA "Kit/lang/he.json"
+KIT_EN RCDATA "Kit/lang/en.json"
+APP_HE RCDATA "lang/he.json"
+APP_EN RCDATA "lang/en.json"

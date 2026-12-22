@@ -1,12 +1,14 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "RtlHelper.h"
-#include "LocalizationService.h"
-#include "Logger.h"
+#include "AppState.h"
 #include "AutoStartManager.h"
 #include "resource.h"
+#include "Kit/Native/KitInstaller.h"
+#include <winrt/Microsoft.UI.Xaml.Automation.h>
 #include <microsoft.ui.xaml.window.h>
 #include <winrt/Windows.System.h>
+#include <winrt/Windows.UI.Xaml.Interop.h>
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.Networking.Connectivity.h>
 #include <commctrl.h>
@@ -27,21 +29,6 @@ namespace winrt::AcerChargeLimiter::implementation
     static UINT g_wmTaskbarCreated = 0;
     static UINT g_wmShowApp = 0;
 
-    bool IsRunningAsAdmin()
-    {
-        BOOL isAdmin = FALSE;
-        PSID adminGroup = nullptr;
-        SID_IDENTIFIER_AUTHORITY ntAuthority = SECURITY_NT_AUTHORITY;
-
-        if (AllocateAndInitializeSid(&ntAuthority, 2, SECURITY_BUILTIN_DOMAIN_RID,
-            DOMAIN_ALIAS_RID_ADMINS, 0, 0, 0, 0, 0, 0, &adminGroup))
-        {
-            CheckTokenMembership(nullptr, adminGroup, &isAdmin);
-            FreeSid(adminGroup);
-        }
-        return isAdmin != FALSE;
-    }
-
     LRESULT CALLBACK MainWindow::SubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
     {
         if (g_wmShowApp != 0 && msg == g_wmShowApp)
@@ -49,7 +36,7 @@ namespace winrt::AcerChargeLimiter::implementation
             auto self = reinterpret_cast<MainWindow*>(dwRefData);
             if (self)
             {
-                Logger::Instance().Log(LogLevel::Info, L"IPC show window request received. Restoring window.");
+                WriteLog(LogLevel::Info, L"IPC show window request received. Restoring window.");
                 self->RestoreFromTray();
             }
             return 0;
@@ -60,7 +47,7 @@ namespace winrt::AcerChargeLimiter::implementation
             auto self = reinterpret_cast<MainWindow*>(dwRefData);
             if (self)
             {
-                Logger::Instance().Log(LogLevel::Info, L"TaskbarCreated message received. Recreating tray icon.");
+                WriteLog(LogLevel::Info, L"TaskbarCreated message received. Recreating tray icon.");
                 self->RecreateTrayIcon();
             }
             return 0;
@@ -109,34 +96,20 @@ namespace winrt::AcerChargeLimiter::implementation
         }
     }
 
-    bool MainWindow::HasDismissedReportPrompt()
-    {
-        HKEY hKey;
-        DWORD value = 0;
-        DWORD size = sizeof(value);
-        if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\AcerChargeLimiter", 0, KEY_READ, &hKey) == ERROR_SUCCESS)
-        {
-            RegQueryValueExW(hKey, L"DismissedReportPrompt", NULL, NULL, (LPBYTE)&value, &size);
-            RegCloseKey(hKey);
-        }
-        return value == 1;
-    }
-
-    void MainWindow::MarkReportPromptDismissed()
-    {
-        HKEY hKey;
-        if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\AcerChargeLimiter", 0, NULL, 0, KEY_WRITE, NULL, &hKey, NULL) == ERROR_SUCCESS)
-        {
-            DWORD value = 1;
-            RegSetValueExW(hKey, L"DismissedReportPrompt", 0, REG_DWORD, (const BYTE*)&value, sizeof(value));
-            RegCloseKey(hKey);
-        }
-    }
+    static std::wstring Isolated(std::wstring const& text) { return L"\u2066" + text + L"\u2069"; }
 
     MainWindow::MainWindow()
+        : m_updates(AppState::Identity(), [](std::wstring const& message) { WriteLog(LogLevel::Warning, message); },
+            // במצב דיבוג נרשמת כל בקשת רשת, בלי התוכן
+            [](std::wstring const& url, auto const& started, auto const& body) {
+                Kit::WebFetch(url, [&](Kit::Reply const& reply) {
+                    AppState::Log().Detail(url + L" -> " + std::to_wstring(reply.status) + L" " + reply.type + L" " + std::to_wstring(reply.length) + L" bytes");
+                    started(reply);
+                }, body);
+            })
     {
         InitializeComponent();
-        Logger::Instance().Log(LogLevel::Info, L"=== Application Started ===");
+        WriteLog(LogLevel::Info, L"=== Application Started ===");
 
         g_wmTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         g_wmShowApp = RegisterWindowMessageW(L"AcerChargeLimiter_ShowAppWindow");
@@ -145,7 +118,7 @@ namespace winrt::AcerChargeLimiter::implementation
 
         if (windowNative && SUCCEEDED(windowNative->get_WindowHandle(&m_hwnd)) && m_hwnd != nullptr)
         {
-            SetPropW(m_hwnd, L"AcerChargeLimiter_Instance", (HANDLE)1);
+            SetPropW(m_hwnd, AppState::WindowMark().c_str(), (HANDLE)1);
 
             ChangeWindowMessageFilterEx(m_hwnd, g_wmShowApp, MSGFLT_ALLOW, NULL);
 
@@ -193,73 +166,45 @@ namespace winrt::AcerChargeLimiter::implementation
                 MinimizeToTray();
             });
 
-        bool forceEnglish = false;
-        bool isRtl = forceEnglish ? false : RtlHelper::IsSystemRtl();
-
+        bool isRtl = Kit::Texts::Current().RightToLeft();
+        m_direction = isRtl ? FlowDirection::RightToLeft : FlowDirection::LeftToRight;
         RtlHelper::SetWindowLayoutDirection(*this, isRtl);
-        RootGrid().FlowDirection(isRtl ? FlowDirection::RightToLeft : FlowDirection::LeftToRight);
+        RootGrid().FlowDirection(m_direction);
 
-        AppStrings strings = LocalizationService::GetStrings(!forceEnglish && isRtl);
+        this->Title(Kit::Say(L"app.title"));
 
-        this->Title(strings.appTitle);
+        TitleTextBlock().Text(Kit::Say(L"app.title"));
+        SubtitleTextBlock().Text(Kit::Say(L"app.subtitle"));
+        ToggleTitleTextBlock().Text(Kit::Say(L"app.limitToggleTitle"));
+        ToggleDescTextBlock().Text(Kit::Say(L"app.limitToggleDesc"));
 
-        TitleTextBlock().Text(strings.appTitle);
-        SubtitleTextBlock().Text(strings.appSubtitle);
-        ToggleTitleTextBlock().Text(strings.limitToggleTitle);
-        ToggleDescTextBlock().Text(strings.limitToggleDesc);
+        AutoStartTitleTextBlock().Text(Kit::Say(L"app.autoStartTitle"));
+        AutoStartDescTextBlock().Text(Kit::Say(L"app.autoStartDesc"));
 
-        AutoStartTitleTextBlock().Text(strings.autoStartTitle);
-        AutoStartDescTextBlock().Text(strings.autoStartDesc);
+        BatteryLimitToggle().OnContent(box_value(Kit::Say(L"app.toggleOn")));
+        BatteryLimitToggle().OffContent(box_value(Kit::Say(L"app.toggleOff")));
 
-        BatteryLimitToggle().OnContent(box_value(strings.toggleOn));
-        BatteryLimitToggle().OffContent(box_value(strings.toggleOff));
+        AutoStartToggle().OnContent(box_value(Kit::Say(L"app.toggleOn")));
+        AutoStartToggle().OffContent(box_value(Kit::Say(L"app.toggleOff")));
 
-        AutoStartToggle().OnContent(box_value(strings.toggleOn));
-        AutoStartToggle().OffContent(box_value(strings.toggleOff));
+        DevelopedByTextBlock().Text(Kit::Say(L"app.developedBy"));
+        ReportButtonTextBlock().Text(Kit::Say(L"app.reportDeviceTitle"));
+        ReportMenuItem().Text(Kit::Say(L"app.reportDeviceTitle"));
+        DontShowAgainMenuItem().Text(Kit::Say(L"app.dontShowAgainTitle"));
 
-        DevelopedByTextBlock().Text(strings.developedBy);
-        ReportButtonTextBlock().Text(strings.reportDeviceTitle);
-        ReportMenuItem().Text(strings.reportDeviceTitle);
-        DontShowAgainMenuItem().Text(strings.dontShowAgainTitle);
+        AppVersionTextBlock().Text(Kit::Say(L"app.version", { { L"version", AppState::Version() } }));
+        InitializeMenu();
 
-        std::wstring versionStr = strings.versionPrefix;
-        wchar_t exePath[MAX_PATH];
-        bool versionFound = false;
-
-        if (GetModuleFileNameW(NULL, exePath, MAX_PATH))
-        {
-            DWORD dummy = 0;
-            DWORD size = GetFileVersionInfoSizeW(exePath, &dummy);
-            if (size > 0)
-            {
-                std::vector<BYTE> data(size);
-                if (GetFileVersionInfoW(exePath, 0, size, data.data()))
-                {
-                    wchar_t* prodVer = nullptr;
-                    UINT len = 0;
-                    if (VerQueryValueW(data.data(), L"\\StringFileInfo\\040904b0\\ProductVersion", (LPVOID*)&prodVer, &len) && len > 0 && prodVer)
-                    {
-                        m_currentRawVersion = prodVer;
-                        versionStr += prodVer;
-                        versionFound = true;
-                    }
-                }
-            }
-        }
-
-        if (!versionFound) versionStr += L"0.0.0";
-        AppVersionTextBlock().Text(versionStr);
-
-        ToolTipService::SetToolTip(GithubButton(), box_value(strings.githubTooltip));
-        ToolTipService::SetToolTip(MitmachimButton(), box_value(strings.mitmachimTooltip));
-        ToolTipService::SetToolTip(ReportDropDownButton(), box_value(strings.reportDeviceTooltip));
+        ToolTipService::SetToolTip(GithubButton(), box_value(Kit::Say(L"app.githubTooltip")));
+        ToolTipService::SetToolTip(MitmachimButton(), box_value(Kit::Say(L"app.mitmachimTooltip")));
+        ToolTipService::SetToolTip(ReportDropDownButton(), box_value(Kit::Say(L"app.reportDeviceTooltip")));
 
         m_isUpdatingUi = true;
         AutoStartToggle().IsOn(AutoStartManager::IsAutoStartEnabled());
         m_isUpdatingUi = false;
 
         UpdateSystemStatus();
-        CheckForUpdatesAsync();
+        StartUpdates();
     }
 
     MainWindow::~MainWindow()
@@ -268,74 +213,8 @@ namespace winrt::AcerChargeLimiter::implementation
         if (m_hIconSmall) DestroyIcon(m_hIconSmall);
     }
 
-    winrt::fire_and_forget MainWindow::CheckForUpdatesAsync()
-    {
-        auto lifetime = get_strong();
-        co_await UpdateManager::CheckForUpdatesAsync(m_currentRawVersion, [this, lifetime](UpdateInfo update)
-            {
-                if (update.hasUpdate)
-                {
-                    m_pendingUpdate = update;
-                    bool isRtl = (RootGrid().FlowDirection() == FlowDirection::RightToLeft);
-                    AppStrings strings = LocalizationService::GetStrings(isRtl);
-
-                    UpdateInfoBar().Title(strings.updateAvailableTitle);
-
-                    if (update.isCritical) {
-                        UpdateInfoBar().Severity(InfoBarSeverity::Error);
-                    }
-                    else {
-                        UpdateInfoBar().Severity(InfoBarSeverity::Informational);
-                    }
-
-                    std::wstring msg = update.displayMessage.empty()
-                        ? (strings.updateAvailableMsg + L" (v" + update.newVersion + L")")
-                        : update.displayMessage;
-
-                    UpdateInfoBar().Message(msg);
-                    UpdateActionButton().Content(box_value(strings.btnUpdateNow));
-                    UpdateInfoBar().IsOpen(true);
-                }
-            });
-    }
-
-    void MainWindow::OnUpdateNowClicked(IInspectable const&, RoutedEventArgs const&)
-    {
-        if (m_pendingUpdate.downloadUrl.empty()) return;
-
-        Logger::Instance().Log(LogLevel::Info, L"User clicked 'Update Now'. Target URL: " + m_pendingUpdate.downloadUrl);
-
-        bool isRtl = (RootGrid().FlowDirection() == FlowDirection::RightToLeft);
-        AppStrings strings = LocalizationService::GetStrings(isRtl);
-
-        UpdateActionButton().IsEnabled(false);
-        UpdateActionButton().Content(box_value(strings.btnDownloading));
-
-        [this, downloadUrl = m_pendingUpdate.downloadUrl, strings]() -> winrt::fire_and_forget {
-            auto lifetime = get_strong();
-            bool success = co_await UpdateManager::DownloadAndInstallUpdateAsync(downloadUrl);
-
-            if (!success) {
-                UpdateInfoBar().Severity(InfoBarSeverity::Error);
-                UpdateInfoBar().Message(strings.updateFailedMsg);
-                UpdateActionButton().IsEnabled(true);
-                UpdateActionButton().Content(box_value(strings.btnUpdateNow));
-            }
-            else {
-                UpdateInfoBar().Severity(InfoBarSeverity::Success);
-                UpdateInfoBar().Message(strings.updateRunningMsg);
-                UpdateActionButton().Visibility(Visibility::Collapsed);
-
-                m_trayManager.RemoveTrayIcon();
-                Application::Current().Exit();
-            }
-            }();
-    }
-
     void MainWindow::OnReportCompatibilityClicked(IInspectable const&, RoutedEventArgs const&)
     {
-        bool isRtl = (RootGrid().FlowDirection() == FlowDirection::RightToLeft);
-        AppStrings strings = LocalizationService::GetStrings(isRtl);
 
         std::wstring model = GetSystemModelName();
         bool isSupported = m_batteryService.IsSupported();
@@ -347,29 +226,30 @@ namespace winrt::AcerChargeLimiter::implementation
         winrt::hstring escapedModel = winrt::Windows::Foundation::Uri::EscapeComponent(model);
         winrt::hstring escapedStatus = winrt::Windows::Foundation::Uri::EscapeComponent(statusStr);
 
-        std::wstring fullUrl = strings.googleFormBaseUrl;
+        std::wstring fullUrl = L"https://docs.google.com/forms/d/e/1FAIpQLSciGvmEg3534ZYSrjAgbXgm6SNcC4MLma2QdZRSeORI4eRJWw/viewform?usp=pp_url";
         fullUrl += L"&entry.559081186=" + std::wstring(escapedModel.c_str());
         fullUrl += L"&entry.888550639=" + std::wstring(escapedStatus.c_str());
 
-        Logger::Instance().Log(LogLevel::Info, L"Opening browser form for model compatibility: " + model);
+        WriteLog(LogLevel::Info, L"Opening browser form for model compatibility: " + model);
 
         winrt::Windows::System::Launcher::LaunchUriAsync(winrt::Windows::Foundation::Uri(fullUrl));
     }
 
     void MainWindow::OnDontShowAgainClicked(IInspectable const&, RoutedEventArgs const&)
     {
-        Logger::Instance().Log(LogLevel::Info, L"User selected 'Don't show again' for compatibility report.");
-        MarkReportPromptDismissed();
+        WriteLog(LogLevel::Info, L"User selected 'Don't show again' for compatibility report.");
+        AppState::SetNumber(L"DismissedReportPrompt", 1);
         SupportInfoBar().IsOpen(false);
     }
 
     void MainWindow::OnSupportInfoBarClosed(InfoBar const&, IInspectable const&)
     {
-        Logger::Instance().Log(LogLevel::Info, L"SupportInfoBar closed for current session.");
+        WriteLog(LogLevel::Info, L"SupportInfoBar closed for current session.");
     }
 
     void MainWindow::RestoreFromTray()
     {
+        m_lastUse = GetTickCount64();
         if (m_hwnd)
         {
             ShowWindow(m_hwnd, SW_SHOW);
@@ -391,17 +271,15 @@ namespace winrt::AcerChargeLimiter::implementation
     {
         m_isUpdatingUi = true;
 
-        bool isRtl = (RootGrid().FlowDirection() == FlowDirection::RightToLeft);
-        AppStrings strings = LocalizationService::GetStrings(isRtl);
 
-        bool canShowReportPrompt = IsInternetAvailable() && !HasDismissedReportPrompt();
+        bool canShowReportPrompt = IsInternetAvailable() && !AppState::Number(L"DismissedReportPrompt");
         ReportDropDownButton().Visibility(canShowReportPrompt ? Visibility::Visible : Visibility::Collapsed);
 
-        if (!IsRunningAsAdmin())
+        if (!AppState::IsAdministrator())
         {
-            Logger::Instance().Log(LogLevel::Warning, L"Application running without Administrator privileges.");
-            SupportInfoBar().Title(strings.noAdminTitle);
-            SupportInfoBar().Message(strings.noAdminMsg);
+            WriteLog(LogLevel::Warning, L"Application running without Administrator privileges.");
+            SupportInfoBar().Title(Kit::Say(L"app.noAdminTitle"));
+            SupportInfoBar().Message(Kit::Say(L"app.noAdminMsg"));
             SupportInfoBar().Severity(InfoBarSeverity::Warning);
             SupportInfoBar().IsOpen(true);
 
@@ -410,10 +288,10 @@ namespace winrt::AcerChargeLimiter::implementation
 
             StatusCard().Visibility(Visibility::Visible);
             StatusIcon().Glyph(L"\xE7BA");
-            StatusTextBlock().Text(strings.noAdminTitle);
+            StatusTextBlock().Text(Kit::Say(L"app.noAdminTitle"));
 
-            m_trayManager.SetState(false, false, strings);
-            m_trayManager.UpdateTooltip(strings.trayTooltipAdmin);
+            m_trayManager.SetState(false, false);
+            m_trayManager.UpdateTooltip(Kit::Say(L"tray.tooltipAdmin"));
             m_isUpdatingUi = false;
             return;
         }
@@ -424,9 +302,9 @@ namespace winrt::AcerChargeLimiter::implementation
 
         if (!m_batteryService.IsSupported())
         {
-            Logger::Instance().Log(LogLevel::Error, L"Hardware or WMI driver unsupported on this machine.");
-            SupportInfoBar().Title(strings.deviceUnsupportedTitle);
-            SupportInfoBar().Message(strings.deviceUnsupportedMsg);
+            WriteLog(LogLevel::Error, L"Hardware or WMI driver unsupported on this machine.");
+            SupportInfoBar().Title(Kit::Say(L"app.deviceUnsupportedTitle"));
+            SupportInfoBar().Message(Kit::Say(L"app.deviceUnsupportedMsg"));
             SupportInfoBar().Severity(InfoBarSeverity::Error);
             SupportInfoBar().IsOpen(true);
 
@@ -434,40 +312,41 @@ namespace winrt::AcerChargeLimiter::implementation
             StatusCard().Visibility(Visibility::Visible);
 
             StatusIcon().Glyph(L"\xEC02");
-            StatusTextBlock().Text(strings.deviceUnsupportedTitle);
+            StatusTextBlock().Text(Kit::Say(L"app.deviceUnsupportedTitle"));
 
-            m_trayManager.SetState(false, false, strings);
-            m_trayManager.UpdateTooltip(strings.trayTooltipUnsupported);
+            m_trayManager.SetState(false, false);
+            m_trayManager.UpdateTooltip(Kit::Say(L"tray.tooltipUnsupported"));
         }
         else
         {
-            SupportInfoBar().Title(strings.deviceSupportedTitle);
-            SupportInfoBar().Message(strings.deviceSupportedMsg);
+            SupportInfoBar().Title(Kit::Say(L"app.deviceSupportedTitle"));
+            SupportInfoBar().Message(Kit::Say(L"app.deviceSupportedMsg"));
             SupportInfoBar().Severity(InfoBarSeverity::Success);
-            SupportInfoBar().IsOpen(true);
+            // "אל תציג הודעה זו שוב" חל על ההודעה כולה, לא רק על הכפתור שבה
+            SupportInfoBar().IsOpen(!AppState::Number(L"DismissedReportPrompt"));
 
             BatteryLimitState status = m_batteryService.GetCurrentStatus();
             BatteryLimitToggle().IsEnabled(true);
             StatusCard().Visibility(Visibility::Visible);
 
             bool is80 = (status == BatteryLimitState::Limit80);
-            m_trayManager.SetState(is80, true, strings);
+            m_trayManager.SetState(is80, true);
 
             if (is80)
             {
                 BatteryLimitToggle().IsOn(true);
-                StatusTextBlock().Text(strings.statusOptimized);
+                StatusTextBlock().Text(Kit::Say(L"app.statusOptimized"));
 
                 StatusIcon().Glyph(L"\xEBBE");
-                m_trayManager.UpdateTooltip(strings.trayTooltipOptimized);
+                m_trayManager.UpdateTooltip(Kit::Say(L"tray.tooltipOptimized"));
             }
             else if (status == BatteryLimitState::Limit100)
             {
                 BatteryLimitToggle().IsOn(false);
-                StatusTextBlock().Text(strings.statusFullCharge);
+                StatusTextBlock().Text(Kit::Say(L"app.statusFullCharge"));
 
                 StatusIcon().Glyph(L"\xEBAA");
-                m_trayManager.UpdateTooltip(strings.trayTooltipFull);
+                m_trayManager.UpdateTooltip(Kit::Say(L"tray.tooltipFull"));
             }
             else
             {
@@ -487,7 +366,7 @@ namespace winrt::AcerChargeLimiter::implementation
             enable80 = BatteryLimitToggle().IsOn();
         }
 
-        Logger::Instance().Log(LogLevel::Info, L"Toggling optimization switch to: " + std::wstring(enable80 ? L"ON" : L"OFF"));
+        WriteLog(LogLevel::Info, L"Toggling optimization switch to: " + std::wstring(enable80 ? L"ON" : L"OFF"));
 
         bool success = m_batteryService.SetBatteryLimit(enable80);
 
@@ -497,7 +376,7 @@ namespace winrt::AcerChargeLimiter::implementation
         }
         else
         {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to update battery limit state.");
+            WriteLog(LogLevel::Error, L"Failed to update battery limit state.");
             m_isUpdatingUi = true;
             BatteryLimitToggle().IsOn(!enable80);
             m_isUpdatingUi = false;
@@ -509,13 +388,13 @@ namespace winrt::AcerChargeLimiter::implementation
         if (m_isUpdatingUi) return;
 
         bool enableAutoStart = AutoStartToggle().IsOn();
-        Logger::Instance().Log(LogLevel::Info, L"AutoStart toggle changed to: " + std::wstring(enableAutoStart ? L"ENABLED" : L"DISABLED"));
+        WriteLog(LogLevel::Info, L"AutoStart toggle changed to: " + std::wstring(enableAutoStart ? L"ENABLED" : L"DISABLED"));
 
         bool success = AutoStartManager::SetAutoStart(enableAutoStart);
 
         if (!success)
         {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to update Registry for AutoStart.");
+            WriteLog(LogLevel::Error, L"Failed to update Registry for AutoStart.");
             m_isUpdatingUi = true;
             AutoStartToggle().IsOn(!enableAutoStart);
             m_isUpdatingUi = false;
@@ -524,13 +403,270 @@ namespace winrt::AcerChargeLimiter::implementation
 
     void MainWindow::OnGithubClicked(IInspectable const&, RoutedEventArgs const&)
     {
-        Logger::Instance().Log(LogLevel::Info, L"GitHub link clicked.");
+        WriteLog(LogLevel::Info, L"GitHub link clicked.");
         winrt::Windows::System::Launcher::LaunchUriAsync(winrt::Windows::Foundation::Uri(L"https://github.com/talmidhon"));
     }
 
     void MainWindow::OnMitmachimClicked([[maybe_unused]] IInspectable const& sender, [[maybe_unused]] RoutedEventArgs const& e)
     {
-        Logger::Instance().Log(LogLevel::Info, L"Mitmachim Top link clicked.");
+        WriteLog(LogLevel::Info, L"Mitmachim Top link clicked.");
         winrt::Windows::System::Launcher::LaunchUriAsync(winrt::Windows::Foundation::Uri(L"https://mitmachim.top/user/%D7%AA%D7%9C%D7%9E%D7%99%D7%93%D7%94%D7%95%D7%9F"));
+    }
+
+    // ---- תפריט
+
+    void MainWindow::InitializeMenu()
+    {
+        RefreshMenuItem().Text(Kit::Say(L"menu.refresh"));
+        AutoUpdateMenuItem().Text(Kit::Say(L"kit.update.auto"));
+        BetaMenuItem().Text(Kit::Say(L"kit.beta"));
+        DebugMenuItem().Text(Kit::Say(L"kit.debug"));
+        FaultReportMenuItem().Text(Kit::Say(L"kit.report"));
+        Automation::AutomationProperties::SetName(MenuButton(), Kit::Say(L"menu.open"));
+
+        // תפריט נפתח מעל החלון ולא יורש ממנו את הכיוון
+        Style style(xaml_typename<MenuFlyoutPresenter>());
+        style.BasedOn(Application::Current().Resources().Lookup(box_value(L"DefaultMenuFlyoutPresenterStyle")).as<Style>());
+        style.Setters().Append(Setter(FrameworkElement::FlowDirectionProperty(), box_value(m_direction)));
+        SideMenu().MenuFlyoutPresenterStyle(style);
+    }
+
+    void MainWindow::OnMenuClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        Primitives::FlyoutShowOptions options;
+        options.Placement(m_direction == FlowDirection::RightToLeft ? Primitives::FlyoutPlacementMode::BottomEdgeAlignedLeft : Primitives::FlyoutPlacementMode::BottomEdgeAlignedRight);
+        SideMenu().ShowAt(MenuButton(), options);
+    }
+
+    void MainWindow::OnMenuOpening(IInspectable const&, IInspectable const&)
+    {
+        AutoUpdateMenuItem().IsChecked(AppState::Number(L"AutoUpdate") != 0);
+        BetaMenuItem().IsChecked(AppState::Number(L"Beta") != 0);
+        DebugMenuItem().IsChecked(AppState::DebugOn());
+    }
+
+    void MainWindow::OnRefreshClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        UpdateSystemStatus();
+        CheckForUpdatesAsync();
+    }
+
+    void MainWindow::OnAutoUpdateClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        AppState::SetNumber(L"AutoUpdate", AutoUpdateMenuItem().IsChecked());
+    }
+
+    void MainWindow::OnDebugClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        AppState::SetNumber(L"DebugUntil", DebugMenuItem().IsChecked() ? Kit::DebugMode::Until(time(nullptr)) : 0);
+        AppState::Log().detailed = AppState::DebugOn();
+    }
+
+    ContentDialog MainWindow::NewDialog(std::wstring const& title, std::wstring const& text)
+    {
+        TextBlock block;
+        block.Text(text);
+        block.TextWrapping(TextWrapping::Wrap);
+        block.IsTextSelectionEnabled(true);
+        ContentDialog dialog;
+        dialog.XamlRoot(RootGrid().XamlRoot());
+        dialog.FlowDirection(m_direction);
+        dialog.Title(box_value(title));
+        dialog.Content(block);
+        return dialog;
+    }
+
+    winrt::fire_and_forget MainWindow::OnBetaClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        auto lifetime = get_strong();
+        bool join = BetaMenuItem().IsChecked();
+        if (join)
+        {
+            auto dialog = NewDialog(Kit::Say(L"kit.beta"), Kit::Say(L"kit.beta.text"));
+            dialog.PrimaryButtonText(Kit::Say(L"kit.beta.join"));
+            dialog.CloseButtonText(Kit::Say(L"kit.cancel"));
+            dialog.DefaultButton(ContentDialogButton::Close);
+            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) co_return;
+        }
+        AppState::SetNumber(L"Beta", join);
+        CheckForUpdatesAsync();
+    }
+
+    winrt::fire_and_forget MainWindow::OnFaultReportClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        auto lifetime = get_strong();
+        std::wstring path, text;
+        try
+        {
+            auto status = m_batteryService.IsSupported() ? m_batteryService.GetCurrentStatus() : BatteryLimitState::Unsupported;
+            auto yes = [](bool on) { return std::wstring(on ? L"yes" : L"no"); };
+            path = Kit::CreateReport(AppState::Folder(), AppState::Identity(), AppState::Log(), {
+                { L"Model", GetSystemModelName() },
+                { L"Limit", status == BatteryLimitState::Limit80 ? L"80" : status == BatteryLimitState::Limit100 ? L"100" : status == BatteryLimitState::Unknown ? L"unknown" : L"unsupported" },
+                { L"Start with Windows", yes(AutoStartManager::IsAutoStartEnabled()) },
+                { L"Automatic update", yes(AppState::Number(L"AutoUpdate") != 0) },
+                { L"Trial versions", yes(AppState::Number(L"Beta") != 0) },
+                { L"Language", Kit::Texts::Current().language },
+            });
+            text = Kit::Say(L"kit.report.text", { { L"file", Isolated(path.substr(path.rfind(L'\\') + 1)) }, { L"email", Isolated(Kit::ReportEmail) } });
+        }
+        catch (Kit::Error const& e)
+        {
+            WriteLog(LogLevel::Error, e.Describe());
+            path.clear();
+            text = Kit::Say(L"kit.report.failed");
+        }
+        auto dialog = NewDialog(Kit::Say(L"kit.report"), text);
+        dialog.CloseButtonText(Kit::Say(L"kit.close"));
+        if (!path.empty())
+        {
+            dialog.PrimaryButtonText(Kit::Say(L"kit.report.show"));
+            dialog.DefaultButton(ContentDialogButton::Primary);
+        }
+        if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) co_return;
+        if (PIDLIST_ABSOLUTE item = ILCreateFromPathW(path.c_str()))
+        {
+            SHOpenFolderAndSelectItems(item, 0, nullptr, 0);
+            ILFree(item);
+        }
+    }
+
+    // ---- עדכון
+
+    void MainWindow::StartUpdates()
+    {
+        AppState::Log().detailed = AppState::DebugOn();
+        m_lastUse = GetTickCount64();
+        UpdateActionButton().Content(box_value(Kit::Say(L"kit.update.button")));
+        m_timer = DispatcherQueue().CreateTimer();
+        m_timer.Interval(std::chrono::seconds(20));
+        m_timer.Tick([weak = get_weak()](auto&&, auto&&) { if (auto self = weak.get()) self->OnTimer(); });
+        m_timer.Start();
+        CheckForUpdatesAsync();
+    }
+
+    void MainWindow::OnTimer()
+    {
+        auto now = GetTickCount64();
+        if (GetForegroundWindow() == m_hwnd) m_lastUse = now;
+        // מצב דיבוג נכבה לבד גם כשהתוכנה פתוחה כל השבוע
+        AppState::Log().detailed = AppState::DebugOn();
+        // התוכנה נשארת ליד השעון ימים שלמים, ולכן בודקים גם אחרי הפתיחה
+        if (now >= m_nextCheck) { CheckForUpdatesAsync(); return; }
+
+        bool inUse = IsWindowVisible(m_hwnd) && now - m_lastUse < 60000;
+        auto version = !m_updateBusy && m_updates.offered ? m_updates.offered->version : std::wstring{};
+        if (Kit::ShouldInstall(AppState::Number(L"AutoUpdate") != 0, version, AppState::Text(L"AutoTried"), m_updateBusy, inUse))
+        {
+            WriteLog(LogLevel::Info, L"Automatic update to " + version);
+            AppState::SetText(L"AutoTried", version);
+            InstallUpdateAsync();
+        }
+    }
+
+    winrt::fire_and_forget MainWindow::CheckForUpdatesAsync()
+    {
+        if (m_updateBusy) { m_checkAgain = true; co_return; }
+        auto lifetime = get_strong();
+        auto queue = DispatcherQueue();
+        m_updateBusy = true;
+        m_updates.beta = AppState::Number(L"Beta") != 0;
+
+        co_await winrt::resume_background();
+        try { Kit::InstallerUpdate::Clean(AppState::Identity()); m_updates.Check(); }
+        catch (Kit::Error const& e) { WriteLog(LogLevel::Error, L"Update check: " + e.Describe()); }
+        catch (...) { WriteLog(LogLevel::Error, L"Update check: " + std::wstring(winrt::to_message())); }
+        AppState::Log().Detail(L"Update check: " + (m_updates.failed ? L"no source answered" : m_updates.offered ? L"offered " + m_updates.offered->version : L"up to date"));
+        co_await wil::resume_foreground(queue);
+
+        m_updateBusy = false;
+        m_nextCheck = GetTickCount64() + (m_updates.failed ? 30ull : 12ull * 60) * 60 * 1000;
+        ShowOffer();
+        if (m_checkAgain) { m_checkAgain = false; CheckForUpdatesAsync(); }
+    }
+
+    void MainWindow::ShowOffer()
+    {
+        if (!m_updates.offered)
+        {
+            m_shownVersion.clear();
+            UpdateInfoBar().IsOpen(false);
+            return;
+        }
+        // הודעה שנסגרה לא קופצת שוב על אותה גרסה
+        auto const& update = *m_updates.offered;
+        if (update.version == m_shownVersion) return;
+        m_shownVersion = update.version;
+
+        auto message = update.message.empty() ? Kit::Say(L"kit.version", { { L"version", Isolated(update.version) } }) : update.message;
+        if (!update.whatsNew.empty()) message += L"\n" + update.whatsNew;
+        UpdateInfoBar().Title(update.title.empty() ? Kit::Say(L"kit.update.title") : update.title);
+        UpdateInfoBar().Message(message);
+        UpdateInfoBar().Severity(update.critical ? InfoBarSeverity::Error : InfoBarSeverity::Informational);
+
+        // כפתור נוסף, רק כשיש לו כיתוב וכתובת מאובטחת
+        bool secure = false;
+        bool link = !update.buttonText.empty() && !Kit::HostOf(update.buttonUrl, &secure).empty() && secure;
+        if (link)
+        {
+            UpdateLinkButton().Content(box_value(update.buttonText));
+            UpdateLinkButton().NavigateUri(winrt::Windows::Foundation::Uri(update.buttonUrl));
+        }
+        UpdateLinkButton().Visibility(link ? Visibility::Visible : Visibility::Collapsed);
+        UpdateInfoBar().IsOpen(true);
+    }
+
+    void MainWindow::OnUpdateNowClicked(IInspectable const&, RoutedEventArgs const&)
+    {
+        WriteLog(LogLevel::Info, L"Update was requested.");
+        InstallUpdateAsync();
+    }
+
+    winrt::fire_and_forget MainWindow::InstallUpdateAsync()
+    {
+        if (m_updateBusy || !m_updates.offered) co_return;
+        auto lifetime = get_strong();
+        auto queue = DispatcherQueue();
+        m_updateBusy = true;
+        UpdateActionButton().IsEnabled(false);
+        UpdateInfoBar().IsClosable(false);
+        UpdateProgress().IsIndeterminate(true);
+        UpdateProgress().Visibility(Visibility::Visible);
+        auto hash = m_updates.offered->sha256;
+        // מי שהתוכנה אצלו רק ליד השעון לא יקבל פתאום חלון פתוח
+        std::wstring arguments = IsWindowVisible(m_hwnd) ? L"" : L"/minimized=1";
+
+        co_await winrt::resume_background();
+        std::wstring failure;
+        try
+        {
+            auto path = (Kit::InstallerUpdate::CreateDownloadFolder(AppState::Identity()) / AppState::Identity().file).wstring();
+            int shown = -1;
+            m_updates.Download(path, [&](double part) {
+                if (int percent = (int)(part * 100); percent != shown)
+                {
+                    shown = percent;
+                    queue.TryEnqueue([this, lifetime, part] { UpdateProgress().IsIndeterminate(false); UpdateProgress().Value(part); });
+                }
+            });
+            Kit::InstallerUpdate::Launch(path, hash, arguments);
+        }
+        catch (Kit::Error const& e) { failure = e.key; WriteLog(LogLevel::Error, L"Update: " + e.Describe()); }
+        catch (...) { failure = L"kit.net"; WriteLog(LogLevel::Error, L"Update: " + std::wstring(winrt::to_message())); }
+        co_await wil::resume_foreground(queue);
+
+        if (failure.empty())
+        {
+            WriteLog(LogLevel::Info, L"The installer started. Closing.");
+            m_trayManager.RemoveTrayIcon();
+            Application::Current().Exit();
+            co_return;
+        }
+        m_updateBusy = false;
+        UpdateProgress().Visibility(Visibility::Collapsed);
+        UpdateActionButton().IsEnabled(true);
+        UpdateInfoBar().IsClosable(true);
+        UpdateInfoBar().Severity(InfoBarSeverity::Error);
+        UpdateInfoBar().Message(Kit::Say(failure));
     }
 }

@@ -3,7 +3,7 @@
 #include <shellapi.h>
 #include <functional>
 #include <string>
-#include "LocalizationService.h"
+#include "Kit/Native/KitCore.h"
 
 #define WM_TRAYICON (WM_USER + 1)
 #define IDM_TRAY_STATUS 1000
@@ -44,11 +44,10 @@ public:
         AddTrayIcon();
     }
 
-    void SetState(bool isOptimized, bool isEnabled, const AppStrings& strings)
+    void SetState(bool isOptimized, bool isEnabled)
     {
         m_isOptimized = isOptimized;
         m_isEnabled = isEnabled;
-        m_strings = strings;
     }
 
     void UpdateTooltip(const std::wstring& text)
@@ -86,7 +85,7 @@ public:
         nid.uCallbackMessage = WM_TRAYICON;
         nid.hIcon = m_hIcon;
 
-        std::wstring tip = m_currentTooltip.empty() ? L"Acer Battery Optimizer" : m_currentTooltip;
+        std::wstring tip = m_currentTooltip.empty() ? Kit::Say(L"app.title") : m_currentTooltip;
         wcsncpy_s(nid.szTip, tip.c_str(), _TRUNCATE);
 
         for (int i = 0; i < maxRetries; ++i)
@@ -141,17 +140,17 @@ private:
 
         if (m_isEnabled)
         {
-            std::wstring statusText = m_isOptimized ? m_strings.trayCurrentOptimized : m_strings.trayCurrentFull;
+            std::wstring statusText = m_isOptimized ? Kit::Say(L"tray.currentOptimized") : Kit::Say(L"tray.currentFull");
             AppendMenuW(hMenu, MF_STRING | MF_GRAYED, IDM_TRAY_STATUS, statusText.c_str());
 
-            std::wstring actionText = m_isOptimized ? m_strings.trayDisableOptimization : m_strings.trayEnableOptimization;
+            std::wstring actionText = m_isOptimized ? Kit::Say(L"tray.disableOptimization") : Kit::Say(L"tray.enableOptimization");
             AppendMenuW(hMenu, MF_STRING, IDM_TRAY_TOGGLE, actionText.c_str());
 
             AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         }
 
-        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, m_strings.trayOpenWindow.c_str());
-        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, m_strings.trayExit.c_str());
+        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, Kit::Say(L"tray.openWindow").c_str());
+        AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, Kit::Say(L"tray.exit").c_str());
 
         SetForegroundWindow(m_msgHwnd);
         int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, m_msgHwnd, NULL);
@@ -190,8 +189,6 @@ private:
     bool m_isOptimized{ false };
     bool m_isEnabled{ false };
     std::wstring m_currentTooltip;
-
-    AppStrings m_strings;
 
     ToggleCallback m_onToggle;
     OpenCallback m_onOpen;

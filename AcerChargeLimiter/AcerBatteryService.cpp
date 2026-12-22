@@ -1,16 +1,16 @@
 #include "pch.h"
 #include "AcerBatteryService.h"
-#include "Logger.h"
+#include "AppState.h"
 #include <wil/com.h>
 #pragma comment(lib, "wbemuuid.lib")
 
 AcerBatteryService::AcerBatteryService() {
     m_comInitialized = InitializeCom();
     if (m_comInitialized) {
-        Logger::Instance().Log(LogLevel::Info, L"COM initialized successfully by AcerBatteryService.");
+        WriteLog(LogLevel::Info, L"COM initialized successfully by AcerBatteryService.");
     }
     else {
-        Logger::Instance().Log(LogLevel::Info, L"COM managed externally or already active on thread.");
+        WriteLog(LogLevel::Info, L"COM managed externally or already active on thread.");
     }
 }
 
@@ -32,7 +32,7 @@ bool AcerBatteryService::ConnectWmi(IWbemServices** ppSvc) {
     wil::com_ptr<IWbemLocator> pLoc;
     HRESULT hr = CoCreateInstance(CLSID_WbemLocator, 0, CLSCTX_INPROC_SERVER, IID_IWbemLocator, pLoc.put_void());
     if (FAILED(hr)) {
-        Logger::Instance().Log(LogLevel::Error, L"CoCreateInstance for CLSID_WbemLocator failed: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Error, L"CoCreateInstance for CLSID_WbemLocator failed: " + std::to_wstring(hr));
         return false;
     }
 
@@ -40,7 +40,7 @@ bool AcerBatteryService::ConnectWmi(IWbemServices** ppSvc) {
     hr = pLoc->ConnectServer(_bstr_t(L"ROOT\\WMI"), nullptr, nullptr, 0, 0, 0, 0, pSvc.put());
 
     if (FAILED(hr)) {
-        Logger::Instance().Log(LogLevel::Error, L"Failed to connect to WMI ROOT\\WMI namespace: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Error, L"Failed to connect to WMI ROOT\\WMI namespace: " + std::to_wstring(hr));
         return false;
     }
 
@@ -48,7 +48,7 @@ bool AcerBatteryService::ConnectWmi(IWbemServices** ppSvc) {
         RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE);
 
     if (FAILED(hr)) {
-        Logger::Instance().Log(LogLevel::Error, L"CoSetProxyBlanket failed: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Error, L"CoSetProxyBlanket failed: " + std::to_wstring(hr));
         return false;
     }
 
@@ -78,9 +78,12 @@ SAFEARRAY* AcerBatteryService::CreateByteArray(const std::vector<BYTE>& bytes) {
 }
 
 bool AcerBatteryService::IsSupported() {
+    // בבדיקות אין מנהל ואין מגע בסוללה האמיתית
+    if (AppState::TestMode()) return true;
+
     wil::com_ptr<IWbemServices> pSvc;
     if (!ConnectWmi(pSvc.put())) {
-        Logger::Instance().Log(LogLevel::Warning, L"IsSupported check failed: WMI connection couldn't be established.");
+        WriteLog(LogLevel::Warning, L"IsSupported check failed: WMI connection couldn't be established.");
         return false;
     }
 
@@ -93,7 +96,7 @@ bool AcerBatteryService::IsSupported() {
     );
 
     if (FAILED(hr) || !pEnumerator) {
-        Logger::Instance().Log(LogLevel::Warning, L"BatteryControl WMI class instance enum failed: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Warning, L"BatteryControl WMI class instance enum failed: " + std::to_wstring(hr));
         return false;
     }
 
@@ -102,12 +105,14 @@ bool AcerBatteryService::IsSupported() {
     hr = pEnumerator->Next(WBEM_INFINITE, 1, pInstance.put(), &uReturn);
 
     bool supported = (SUCCEEDED(hr) && uReturn > 0);
-    Logger::Instance().Log(LogLevel::Info, std::wstring(L"BatteryControl WMI interface supported: ") + (supported ? L"YES" : L"NO"));
+    WriteLog(LogLevel::Info, std::wstring(L"BatteryControl WMI interface supported: ") + (supported ? L"YES" : L"NO"));
 
     return supported;
 }
 
 BatteryLimitState AcerBatteryService::GetCurrentStatus() {
+    if (AppState::TestMode()) return m_testLimit ? BatteryLimitState::Limit80 : BatteryLimitState::Limit100;
+
     wil::com_ptr<IWbemServices> pSvc;
     if (!ConnectWmi(pSvc.put())) return BatteryLimitState::Unsupported;
 
@@ -121,7 +126,7 @@ BatteryLimitState AcerBatteryService::GetCurrentStatus() {
     );
 
     if (FAILED(hr) || !pEnumerator) {
-        Logger::Instance().Log(LogLevel::Error, L"WQL ExecQuery failed when getting status.");
+        WriteLog(LogLevel::Error, L"WQL ExecQuery failed when getting status.");
         return BatteryLimitState::Unsupported;
     }
 
@@ -130,7 +135,7 @@ BatteryLimitState AcerBatteryService::GetCurrentStatus() {
     pEnumerator->Next(WBEM_INFINITE, 1, pInstance.put(), &uReturn);
 
     if (uReturn == 0 || !pInstance) {
-        Logger::Instance().Log(LogLevel::Warning, L"No BatteryControl instance found.");
+        WriteLog(LogLevel::Warning, L"No BatteryControl instance found.");
         return BatteryLimitState::Unsupported;
     }
 
@@ -184,18 +189,20 @@ BatteryLimitState AcerBatteryService::GetCurrentStatus() {
         }
     }
     else {
-        Logger::Instance().Log(LogLevel::Error, L"GetBatteryHealthControlStatus execution failed: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Error, L"GetBatteryHealthControlStatus execution failed: " + std::to_wstring(hr));
     }
 
     VariantClear(&vtReserved);
 
-    Logger::Instance().Log(LogLevel::Info, L"Current Status retrieved: " + std::wstring(state == BatteryLimitState::Limit80 ? L"80% Optimized" : L"100% Full"));
+    WriteLog(LogLevel::Info, L"Current Status retrieved: " + std::wstring(state == BatteryLimitState::Limit80 ? L"80% Optimized" : L"100% Full"));
 
     return state;
 }
 
 bool AcerBatteryService::SetBatteryLimit(bool enable80Percent) {
-    Logger::Instance().Log(LogLevel::Info, L"Attempting to set battery limit mode. Enable 80%: " + std::wstring(enable80Percent ? L"TRUE" : L"FALSE"));
+    if (AppState::TestMode()) { m_testLimit = enable80Percent; return true; }
+
+    WriteLog(LogLevel::Info, L"Attempting to set battery limit mode. Enable 80%: " + std::wstring(enable80Percent ? L"TRUE" : L"FALSE"));
 
     wil::com_ptr<IWbemServices> pSvc;
     if (!ConnectWmi(pSvc.put())) return false;
@@ -210,7 +217,7 @@ bool AcerBatteryService::SetBatteryLimit(bool enable80Percent) {
     );
 
     if (FAILED(hr) || !pEnumerator) {
-        Logger::Instance().Log(LogLevel::Error, L"WQL ExecQuery failed when setting battery limit.");
+        WriteLog(LogLevel::Error, L"WQL ExecQuery failed when setting battery limit.");
         return false;
     }
 
@@ -219,7 +226,7 @@ bool AcerBatteryService::SetBatteryLimit(bool enable80Percent) {
     pEnumerator->Next(WBEM_INFINITE, 1, pInstance.put(), &uReturn);
 
     if (uReturn == 0 || !pInstance) {
-        Logger::Instance().Log(LogLevel::Error, L"No BatteryControl instance found when setting limit.");
+        WriteLog(LogLevel::Error, L"No BatteryControl instance found when setting limit.");
         return false;
     }
 
@@ -261,10 +268,10 @@ bool AcerBatteryService::SetBatteryLimit(bool enable80Percent) {
     bool success = SUCCEEDED(hr);
 
     if (success) {
-        Logger::Instance().Log(LogLevel::Info, L"SetBatteryHealthControl succeeded.");
+        WriteLog(LogLevel::Info, L"SetBatteryHealthControl succeeded.");
     }
     else {
-        Logger::Instance().Log(LogLevel::Error, L"SetBatteryHealthControl failed: " + std::to_wstring(hr));
+        WriteLog(LogLevel::Error, L"SetBatteryHealthControl failed: " + std::to_wstring(hr));
     }
 
     VariantClear(&vtReserved);

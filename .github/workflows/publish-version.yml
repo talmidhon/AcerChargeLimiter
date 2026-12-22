@@ -1,60 +1,39 @@
 name: Update version.json on Release Publish
-
 on:
   release:
     types: [published]
   workflow_dispatch:
-
+    inputs:
+      tag:
+        description: Published tag (v1.2.3, or v1.2.3.4 for a trial version)
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: stable-update-feed
+  cancel-in-progress: false
 jobs:
   update-version:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
+    runs-on: windows-latest
     steps:
-    - name: Checkout main branch
-      uses: actions/checkout@v4
-      with:
-        ref: main
-        fetch-depth: 0
-
-    - name: Update version.json safely
-      run: |
-        TAG_NAME="${{ github.event.release.tag_name }}"
-        if [ -z "$TAG_NAME" ]; then
-          TAG_NAME=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-        fi
-
-        VERSION="${TAG_NAME#v}"
-        REPO="${{ github.repository }}"
-        PROJECT_NAME="${REPO#*/}"
-        DOWNLOAD_URL="https://github.com/$REPO/releases/download/$TAG_NAME/${PROJECT_NAME}_Setup.exe"
-
-        echo "Processing release tag: $TAG_NAME (Version: $VERSION)"
-
-        if [ -f version.json ]; then
-          jq --arg ver "$VERSION" --arg url "$DOWNLOAD_URL" \
-             '.latest_version = $ver | .download_url = $url' version.json > temp.json && mv temp.json version.json
-        else
-          jq -n \
-            --arg ver "$VERSION" \
-            --arg url "$DOWNLOAD_URL" \
-            '{
-              latest_version: $ver,
-              download_url: $url,
-              messages: {
-                en: "",
-                he: ""
-              },
-              rules: []
-            }' > version.json
-        fi
-
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add version.json
-        
-        if ! git diff --staged --quiet; then
-          git commit -m "Update version.json for release $TAG_NAME [skip ci]"
-          git push origin HEAD:refs/heads/main
-        fi
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify live assets and update metadata
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: ./tools/PublishFeed.ps1 -Tag $env:RELEASE_TAG
+      - name: Commit verified metadata
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add 'version*.json'
+          git diff --staged --quiet
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git commit -m 'Update verified stable feed [skip ci]'
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) { throw 'Feed push failed' }

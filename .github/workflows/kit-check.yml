@@ -1,0 +1,15 @@
+name: Shared kit check
+# נכשל אם מישהו שינה כאן קובץ של הערכה, או אם חסר תרגום.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./tools/Test-Kit.ps1

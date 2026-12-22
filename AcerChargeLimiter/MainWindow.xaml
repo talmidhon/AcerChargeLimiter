@@ -8,6 +8,21 @@
     Title="Acer Battery Optimizer">
 
 	<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+		<ScrollViewer.ContextFlyout>
+			<MenuFlyout x:Name="SideMenu" Opening="OnMenuOpening">
+				<MenuFlyoutItem x:Name="RefreshMenuItem" Click="OnRefreshClicked">
+					<MenuFlyoutItem.KeyboardAccelerators>
+						<KeyboardAccelerator Key="F5"/>
+					</MenuFlyoutItem.KeyboardAccelerators>
+				</MenuFlyoutItem>
+				<MenuFlyoutSeparator/>
+				<ToggleMenuFlyoutItem x:Name="AutoUpdateMenuItem" Click="OnAutoUpdateClicked"/>
+				<ToggleMenuFlyoutItem x:Name="BetaMenuItem" Click="OnBetaClicked"/>
+				<ToggleMenuFlyoutItem x:Name="DebugMenuItem" Click="OnDebugClicked"/>
+				<MenuFlyoutSeparator/>
+				<MenuFlyoutItem x:Name="FaultReportMenuItem" Click="OnFaultReportClicked"/>
+			</MenuFlyout>
+		</ScrollViewer.ContextFlyout>
 		<Grid x:Name="RootGrid" Padding="24" RowSpacing="16">
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto"/>
@@ -16,7 +31,20 @@
 				<RowDefinition Height="Auto"/>
 			</Grid.RowDefinitions>
 
-			<StackPanel Grid.Row="0" Spacing="4">
+			<Button x:Name="MenuButton"
+                    Click="OnMenuClicked"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Width="40"
+                    Height="32"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    AccessKey="M">
+				<FontIcon FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Glyph="&#xE712;" FontSize="16"/>
+			</Button>
+
+			<StackPanel Grid.Row="0" Spacing="4" HorizontalAlignment="Left" Margin="0,0,48,0">
 				<TextBlock x:Name="TitleTextBlock" Style="{StaticResource TitleTextBlockStyle}"/>
 				<TextBlock x:Name="SubtitleTextBlock"
                            Style="{StaticResource BodyTextBlockStyle}"
@@ -28,6 +56,12 @@
                          IsOpen="False"
                          IsClosable="True"
                          Severity="Informational">
+					<InfoBar.Content>
+						<StackPanel Spacing="8">
+							<HyperlinkButton x:Name="UpdateLinkButton" Padding="0" Margin="0,0,0,8" Visibility="Collapsed"/>
+							<ProgressBar x:Name="UpdateProgress" Maximum="1" Margin="0,0,0,12" Visibility="Collapsed"/>
+						</StackPanel>
+					</InfoBar.Content>
 					<InfoBar.ActionButton>
 						<Button x:Name="UpdateActionButton" Click="OnUpdateNowClicked"/>
 					</InfoBar.ActionButton>

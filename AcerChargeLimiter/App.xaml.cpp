@@ -1,8 +1,7 @@
 #include "pch.h"
 #include "App.xaml.h"
 #include "MainWindow.xaml.h"
-#include "LocalizationService.h"
-#include "Logger.h"
+#include "AppState.h"
 
 #if __has_include("App.g.cpp")
 #include "App.g.cpp"
@@ -20,7 +19,7 @@ namespace winrt::AcerChargeLimiter::implementation
     };
 
     static BOOL CALLBACK EnumInstanceWindowsProc(HWND hwnd, LPARAM lParam) {
-        if (GetPropW(hwnd, L"AcerChargeLimiter_Instance") == (HANDLE)1) {
+        if (GetPropW(hwnd, AppState::WindowMark().c_str()) == (HANDLE)1) {
             auto pData = reinterpret_cast<EnumWindowData*>(lParam);
             pData->hwnd = hwnd;
             return FALSE;
@@ -32,21 +31,6 @@ namespace winrt::AcerChargeLimiter::implementation
         EnumWindowData data;
         EnumWindows(EnumInstanceWindowsProc, reinterpret_cast<LPARAM>(&data));
         return data.hwnd;
-    }
-
-    bool IsProcessRunningAsAdmin()
-    {
-        BOOL isAdmin = FALSE;
-        PSID adminGroup = nullptr;
-        SID_IDENTIFIER_AUTHORITY ntAuthority = SECURITY_NT_AUTHORITY;
-
-        if (AllocateAndInitializeSid(&ntAuthority, 2, SECURITY_BUILTIN_DOMAIN_RID,
-            DOMAIN_ALIAS_RID_ADMINS, 0, 0, 0, 0, 0, 0, &adminGroup))
-        {
-            CheckTokenMembership(nullptr, adminGroup, &isAdmin);
-            FreeSid(adminGroup);
-        }
-        return isAdmin != FALSE;
     }
 
     void SelfElevateAndExit()
@@ -70,6 +54,7 @@ namespace winrt::AcerChargeLimiter::implementation
 
     App::App()
     {
+        if (AppState::TestDark()) RequestedTheme(ApplicationTheme::Dark);
 #if defined _DEBUG && !defined DISABLE_XAML_GENERATED_BREAK_ON_UNHANDLED_EXCEPTION
         UnhandledException([](IInspectable const&, UnhandledExceptionEventArgs const& e)
             {
@@ -84,6 +69,8 @@ namespace winrt::AcerChargeLimiter::implementation
 
     void App::OnLaunched([[maybe_unused]] LaunchActivatedEventArgs const& e)
     {
+        Kit::Texts::Use(AppState::TestLanguage());
+
         SECURITY_DESCRIPTOR sd;
         InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION);
         SetSecurityDescriptorDacl(&sd, TRUE, NULL, FALSE);
@@ -93,12 +80,12 @@ namespace winrt::AcerChargeLimiter::implementation
         sa.bInheritHandle = FALSE;
         sa.lpSecurityDescriptor = &sd;
 
-        g_hSingleInstanceMutex = CreateMutexW(&sa, FALSE, L"Local\\AcerChargeLimiter_SingleInstance_Mutex");
+        g_hSingleInstanceMutex = CreateMutexW(&sa, FALSE, (L"Local\\" + AppState::Name() + L"_SingleInstance_Mutex").c_str());
         DWORD lastErr = GetLastError();
 
         if (lastErr == ERROR_ALREADY_EXISTS || lastErr == ERROR_ACCESS_DENIED)
         {
-            Logger::Instance().Log(LogLevel::Info, L"An instance is already running. Requesting existing instance to restore window...");
+            WriteLog(LogLevel::Info, L"An instance is already running. Requesting existing instance to restore window...");
 
             UINT wmShowApp = RegisterWindowMessageW(L"AcerChargeLimiter_ShowAppWindow");
 
@@ -120,9 +107,9 @@ namespace winrt::AcerChargeLimiter::implementation
             return;
         }
 
-        if (!IsProcessRunningAsAdmin())
+        if (!AppState::IsAdministrator())
         {
-            Logger::Instance().Log(LogLevel::Info, L"Not running as admin. Triggering Self-Elevation...");
+            WriteLog(LogLevel::Info, L"Not running as admin. Triggering Self-Elevation...");
             SelfElevateAndExit();
             return;
         }

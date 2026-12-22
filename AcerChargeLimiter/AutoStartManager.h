@@ -4,32 +4,33 @@
 #include <taskschd.h>
 #include <comdef.h>
 #include <wil/com.h>
-#include "Logger.h"
+#include "AppState.h"
 
 #pragma comment(lib, "taskschd.lib")
 
 class AutoStartManager {
 public:
     static bool SetAutoStart(bool enable) {
+        if (AppState::TestMode()) return true;
         HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
         bool uninit = (hr == S_OK || hr == S_FALSE);
 
         if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to initialize COM for AutoStartManager.");
+            WriteLog(LogLevel::Error, L"Failed to initialize COM for AutoStartManager.");
             return false;
         }
 
         wil::com_ptr<ITaskService> pService;
         hr = CoCreateInstance(CLSID_TaskScheduler, NULL, CLSCTX_INPROC_SERVER, IID_ITaskService, pService.put_void());
         if (FAILED(hr)) {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to create ITaskService instance.");
+            WriteLog(LogLevel::Error, L"Failed to create ITaskService instance.");
             if (uninit) CoUninitialize();
             return false;
         }
 
         hr = pService->Connect(_variant_t(), _variant_t(), _variant_t(), _variant_t());
         if (FAILED(hr)) {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to connect to Task Scheduler Service.");
+            WriteLog(LogLevel::Error, L"Failed to connect to Task Scheduler Service.");
             if (uninit) CoUninitialize();
             return false;
         }
@@ -37,7 +38,7 @@ public:
         wil::com_ptr<ITaskFolder> pRootFolder;
         hr = pService->GetFolder(_bstr_t(L"\\"), pRootFolder.put());
         if (FAILED(hr) || !pRootFolder) {
-            Logger::Instance().Log(LogLevel::Error, L"Failed to open root folder in Task Scheduler.");
+            WriteLog(LogLevel::Error, L"Failed to open root folder in Task Scheduler.");
             if (uninit) CoUninitialize();
             return false;
         }
@@ -112,6 +113,7 @@ public:
     }
 
     static bool IsAutoStartEnabled() {
+        if (AppState::TestMode()) return true;
         HRESULT hr = CoInitializeEx(NULL, COINIT_MULTITHREADED);
         bool uninit = (hr == S_OK || hr == S_FALSE);
 

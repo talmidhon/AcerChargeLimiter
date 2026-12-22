@@ -1,4 +1,4 @@
-[Setup]
+﻿[Setup]
 AppId={{EBE90447-32DE-4033-8F5E-9EC9E2C71112}}
 AppName=Acer Battery Optimizer
 AppVersion={#AppVersion}
@@ -22,6 +22,10 @@ SolidCompression=yes
 OutputDir=Output
 OutputBaseFilename=AcerChargeLimiter_Setup
 PrivilegesRequired=admin
+; סגירת החלון רק מסתירה אותו ליד השעון, ולכן בעדכון סוגרים את התוכנה עד הסוף
+CloseApplications=force
+RestartApplications=no
+SetupIconFile=AcerChargeLimiter\Assets\app.ico
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -42,7 +46,14 @@ Name: "{autoprograms}\{cm:ShortcutName}"; Filename: "{app}\AcerChargeLimiter.exe
 Name: "{autodesktop}\{cm:ShortcutName}"; Filename: "{app}\AcerChargeLimiter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\AcerChargeLimiter.exe"; Description: "{cm:LaunchProgram,{cm:ShortcutName}}"; Flags: nowait postinstall runascurrentuser
+Filename: "{app}\AcerChargeLimiter.exe"; Parameters: "{code:StartParameters}"; Description: "{cm:LaunchProgram,{cm:ShortcutName}}"; Flags: nowait postinstall runascurrentuser
+
+[Code]
+// עדכון כשהחלון מוסתר פותח את התוכנה שוב ליד השעון, בלי חלון
+function StartParameters(Param: String): String;
+begin
+  if ExpandConstant('{param:minimized|0}') = '1' then Result := '--minimized' else Result := '';
+end;
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM AcerChargeLimiter.exe"; Flags: runhidden
@@ -50,5 +61,6 @@ Filename: "schtasks.exe"; Parameters: "/Delete /TN ""AcerChargeLimiter"" /F"; Fl
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\AcerChargeLimiter"
+Type: filesandordirs; Name: "{commonappdata}\AcerChargeLimiter"
 Type: filesandordirs; Name: "{app}\*.log"
 Type: filesandordirs; Name: "{app}\*.tmp"
