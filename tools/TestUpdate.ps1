@@ -62,7 +62,7 @@ function Start-Old([string]$Sha, [int]$Auto, [string[]]$Arguments) {
 }
 function Invoke-Update([int]$Id) {
   $window = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, $Id)
-  $button = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty, 'UpdateActionButton')
+  $button = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty, 'UpdateButton')
   $script:found = $null
   $ok = Wait-For { foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $window)) { $script:found = $w.FindFirst('Descendants', $button) }; [bool]$script:found } 20
   if ($ok) { $script:found.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }

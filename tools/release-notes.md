@@ -2,10 +2,9 @@
 
 ## מה חדש
 
-- אייקון חדש לתוכנה
-- העדכון מאומת לפני ההתקנה
-- אפשר להפעיל עדכון אוטומטי
-- דיווח על תקלה מהתפריט, בלי פרטים אישיים
+- עיצוב חדש, אחיד עם שאר התוכנות של talmidhon
+- מסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל
+- "מה חדש" נפתח בלחיצה מתוך הודעת העדכון
 
 ## הורדה: `AcerChargeLimiter_Setup.exe`
 
@@ -16,10 +15,9 @@
 
 ## What's new
 
-- New app icon
-- Updates are verified before installing
-- Optional automatic updates
-- Report a problem from the menu, without personal details
+- New look, matching the other talmidhon apps
+- Cleaner window: the switch itself shows whether the limit is on
+- "What's new" opens from the update message
 
 ## Download
 

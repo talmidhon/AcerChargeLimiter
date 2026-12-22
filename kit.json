@@ -5,6 +5,7 @@
   "type": "installer",
   "language": "cpp",
   "target": "AcerChargeLimiter/Kit",
+  "ui": "AcerChargeLimiter/Kit",
   "hebrewInCode": 0,
   "replace": [
     ".github/workflows/publish-version.yml"

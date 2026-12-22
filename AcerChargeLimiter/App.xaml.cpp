@@ -114,6 +114,7 @@ namespace winrt::AcerChargeLimiter::implementation
             return;
         }
 
+        Kit::Shell::UseLook();
         window = make<MainWindow>();
 
         int argc = 0;

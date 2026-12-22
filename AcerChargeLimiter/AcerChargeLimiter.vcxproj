@@ -35,7 +35,7 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <Version Condition="'$(Version)' == ''">1.0.1</Version>
+    <Version Condition="'$(Version)' == ''">1.0.2</Version>
     <VersionFull>$(Version)</VersionFull>
     <VersionFull Condition="$([System.Version]::Parse('$(Version)').Revision) &lt; 0">$(Version).0</VersionFull>
     <VersionComma>$(VersionFull.Replace('.', ','))</VersionComma>
@@ -138,6 +138,8 @@
     <ClInclude Include="Kit\Native\KitInstaller.h" />
     <ClInclude Include="Kit\Native\KitSupport.h" />
     <ClInclude Include="Kit\Native\KitUpdate.h" />
+    <ClInclude Include="Kit\Screen\KitScreen.h" />
+    <ClInclude Include="Kit\Screen\KitShell.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="App.xaml.h">
       <DependentUpon>App.xaml</DependentUpon>
@@ -146,7 +148,6 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
     </ClInclude>
     <ClInclude Include="resource.h" />
-    <ClInclude Include="RtlHelper.h" />
     <ClInclude Include="TrayManager.h" />
   </ItemGroup>
   <ItemGroup>
