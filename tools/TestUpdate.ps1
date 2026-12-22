@@ -87,6 +87,15 @@ try {
   Check 'עדכון אוטומטי ברקע' (Wait-For { Test-Updated $id } 80)
   Start-Sleep 4
   Check 'התוכנה חזרה ליד השעון בלי חלון' ((Get-App) -and -not (Test-Visible (Get-App).Id))
+
+  # מי שלא קיבל אישור מנהל רואה חלון, גם בפתיחה חוזרת
+  $env:KIT_TEST_NO_ADMIN = '1'
+  $id = Start-Old $hash 0 '--minimized'
+  Check 'בלי אישור מנהל החלון נפתח' (Wait-For { Test-Visible $id } 15)
+  Start-Process -FilePath $exe -Wait
+  Check 'פתיחה חוזרת מגיעה לאותו חלון' ((Get-App).Id -eq $id -and (Test-Visible $id))
+  Get-App | ForEach-Object { [void]$_.CloseMainWindow() }
+  Check 'סגירת החלון סוגרת את התוכנה' (Wait-For { -not (Get-App) } 10)
 } finally {
   Get-App | Stop-Process -Force
   Stop-Process -Id $server.Id

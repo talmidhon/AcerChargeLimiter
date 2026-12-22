@@ -30,17 +30,7 @@ try {
   $exe = Join-Path $temp $kit.file
   $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
   if ($asset[0].digest -and $asset[0].digest -ne "sha256:$hash") { throw 'הקובץ שירד אינו הקובץ שפורסם' }
-  if ($kit.type -eq 'portable') {
-    $run = Start-Process -FilePath $exe -ArgumentList "-o$temp/x", '-y' -PassThru -Wait
-    if ($run.ExitCode -ne 0) { throw 'פתיחת החבילה נכשלה' }
-    $inside = (Read-Json (Join-Path $temp "x/$($kit.name)/App/portable.manifest.json")).Version
-  } elseif ($kit.type -eq 'extension') {
-    Expand-Archive -LiteralPath $exe -DestinationPath "$temp/x"
-    $inside = (Read-Json (Join-Path $temp 'x/manifest.json')).version
-  } else {
-    $v = (Get-Item -LiteralPath $exe).VersionInfo.FileVersionRaw
-    $inside = "$($v.Major).$($v.Minor).$($v.Build)" + $($trial ? ".$($v.Revision)" : '')
-  }
+  $inside = Get-PackageVersion $exe $kit $trial
   if ($inside -ne $version) { throw "הגרסה בקובץ ($inside) שונה מהתג ($version)" }
 
   $path = Join-Path $root $name

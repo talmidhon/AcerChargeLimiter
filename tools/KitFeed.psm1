@@ -50,4 +50,19 @@ function Read-KitConfig([string]$Root) {
   if ($kit.repository -notmatch '^talmidhon/[\w.-]+$' -or $kit.file -notmatch $($kit.type -eq 'extension' ? '^[\w.-]+\.zip$' : '^[\w.-]+\.exe$') -or $kit.name -notmatch '^\w+$' -or $kit.type -notin 'portable', 'installer', 'extension') { throw 'kit.json לא תקין' }
   $kit
 }
+# הגרסה שכתובה בתוך הקובץ להורדה עצמו. הקובץ צריך להיות בתיקייה זמנית, כי הוא נפתח לידו.
+function Get-PackageVersion([string]$File, $Kit, [bool]$Trial) {
+  $to = Join-Path (Split-Path $File) 'x'
+  if ($Kit.type -eq 'portable') {
+    $run = Start-Process -FilePath $File -ArgumentList "-o$to", '-y' -PassThru -Wait
+    if ($run.ExitCode -ne 0) { throw 'פתיחת החבילה נכשלה' }
+    (Read-Json (Join-Path $to "$($Kit.name)/App/portable.manifest.json")).Version
+  } elseif ($Kit.type -eq 'extension') {
+    Expand-Archive -LiteralPath $File -DestinationPath $to
+    (Read-Json (Join-Path $to 'manifest.json')).version
+  } else {
+    $v = (Get-Item -LiteralPath $File).VersionInfo.FileVersionRaw
+    "$($v.Major).$($v.Minor).$($v.Build)" + $($Trial ? ".$($v.Revision)" : '')
+  }
+}
 Export-ModuleMember -Function *

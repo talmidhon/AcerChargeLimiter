@@ -41,5 +41,11 @@
   "kit.menu": "אפשרויות",
   "kit.refresh": "רענון",
   "kit.by": "פותח על ידי talmidhon",
-  "kit.forum": "מתמחים טופ"
+  "kit.forum": "מתמחים טופ",
+  "kit.software": "תוכנה",
+  "kit.update.auto.about": "מותקן כשהתוכנה לא בשימוש",
+  "kit.beta.about": "יוצאות לפני כולם, ועלולות להיות בהן תקלות",
+  "kit.debug.about": "עוזר לברר תקלה, ונכבה לבד",
+  "kit.report.about": "קובץ בלי פרטים אישיים, לשליחה במייל",
+  "kit.report.make": "הכנת קובץ"
 }

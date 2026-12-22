@@ -136,6 +136,7 @@
   <ItemGroup>
     <ClInclude Include="AcerBatteryService.h" />
     <ClInclude Include="AutoStartManager.h" />
+    <ClInclude Include="Elevation.h" />
     <ClInclude Include="AppState.h" />
     <ClInclude Include="Kit\KitIdentity.h" />
     <ClInclude Include="Kit\Native\KitCore.h" />

@@ -27,6 +27,7 @@
     <ClInclude Include="Kit\Native\KitUpdate.h" />
     <ClInclude Include="TrayManager.h" />
     <ClInclude Include="AutoStartManager.h" />
+    <ClInclude Include="Elevation.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Assets">

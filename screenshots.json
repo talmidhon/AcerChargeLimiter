@@ -1,0 +1,16 @@
+{
+  "build": "msbuild AcerChargeLimiter.slnx /p:Configuration=Debug /p:Platform=x64 /m /v:q /nologo",
+  "exe": "x64/Debug/AcerChargeLimiter/AcerChargeLimiter.exe",
+  "shots": [
+    {
+      "file": "assets/screenshot.png",
+      "env": { "KIT_TEST_LANG": "he" },
+      "shows": ["מיטוב סוללה", "המכשיר נתמך"]
+    },
+    {
+      "file": "assets/screenshot-en.png",
+      "env": { "KIT_TEST_LANG": "en" },
+      "shows": ["Battery Optimization", "Device Supported"]
+    }
+  ]
+}

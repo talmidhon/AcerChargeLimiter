@@ -41,5 +41,11 @@
   "kit.menu": "Options",
   "kit.refresh": "Refresh",
   "kit.by": "Developed by talmidhon",
-  "kit.forum": "Mitmachim Top"
+  "kit.forum": "Mitmachim Top",
+  "kit.software": "App",
+  "kit.update.auto.about": "Installs when the app is not in use",
+  "kit.beta.about": "Released early, and may have problems",
+  "kit.debug.about": "Helps find a problem, and turns itself off",
+  "kit.report.about": "A file without personal details, to send by email",
+  "kit.report.make": "Create file"
 }

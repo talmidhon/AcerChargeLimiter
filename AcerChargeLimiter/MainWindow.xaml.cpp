@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
 #include "AppState.h"
+#include "Elevation.h"
 #include "AutoStartManager.h"
 #include "resource.h"
 #include <winrt/Microsoft.UI.Xaml.Automation.h>
@@ -143,7 +144,8 @@ namespace winrt::AcerChargeLimiter::implementation
 
         this->Closed([this](IInspectable const&, WindowEventArgs const& args)
             {
-                if (!AutoStartManager::IsAutoStartEnabled())
+                // בלי הרשאת מנהל אין מה לעשות ליד השעון
+                if (!AppState::IsAdministrator() || !AutoStartManager::IsAutoStartEnabled())
                 {
                     m_trayManager.RemoveTrayIcon();
                     PostQuitMessage(0);
@@ -249,6 +251,11 @@ namespace winrt::AcerChargeLimiter::implementation
             SupportInfoBar().Title(Kit::Say(L"app.noAdminTitle"));
             SupportInfoBar().Message(Kit::Say(L"app.noAdminMsg"));
             SupportInfoBar().Severity(InfoBarSeverity::Warning);
+            SupportInfoBar().IsClosable(false);
+            Button allow;
+            allow.Content(box_value(Kit::Say(L"app.openAsAdmin")));
+            allow.Click([this](IInspectable const&, RoutedEventArgs const&) { Elevation::RestartAsAdministrator(m_hwnd); });
+            SupportInfoBar().ActionButton(allow);
             SupportInfoBar().IsOpen(true);
 
             BatteryLimitToggle().IsEnabled(false);
