@@ -1,10 +1,16 @@
 {
-  "latest_version": "1.0.0",
-  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.0/AcerChargeLimiter_Setup.exe",
-  "messages": {
-    "en": "Version {latest_version} is now available!",
-    "he": "גרסה {latest_version} זמינה כעת להורדה!"
+  "latest_version": "1.0.1",
+  "download_url": "https://github.com/talmidhon/AcerChargeLimiter/releases/download/v1.0.1/AcerChargeLimiter_Setup.exe",
+  "sha256": "7616B6F8BE64E38958FC8EC7904DFE6FBA3AA8AD3D88C0DC3D2C94F784F5BB9B",
+  "message": "",
+  "title": "",
+  "whats_new": "אייקון חדש לתוכנה\nהעדכון מאומת לפני ההתקנה\nאפשר להפעיל עדכון אוטומטי\nדיווח על תקלה מהתפריט, בלי פרטים אישיים",
+  "whats_new_i18n": {
+    "en": "New app icon\nUpdates are verified before installing\nOptional automatic updates\nReport a problem from the menu, without personal details"
   },
+  "button_text": "",
+  "button_url": "",
+  "is_critical": false,
   "rules": [
     {
       "min_version": "0.0.0",
@@ -13,6 +19,19 @@
       "messages": {
         "en": "The version you are using is a beta release.\nVersion {latest_version} is available for download!",
         "he": "התוכנה שברשותך היא גרסת בטא.\nגרסה יציבה {latest_version} זמינה כעת להורדה!"
+      }
+    }
+  ],
+  "messages": {
+    "en": "Version {latest_version} is now available!",
+    "he": "גרסה {latest_version} זמינה כעת להורדה!"
+  },
+  "history": [
+    {
+      "version": "1.0.1",
+      "text": "אייקון חדש לתוכנה\nהעדכון מאומת לפני ההתקנה\nאפשר להפעיל עדכון אוטומטי\nדיווח על תקלה מהתפריט, בלי פרטים אישיים",
+      "text_i18n": {
+        "en": "New app icon\nUpdates are verified before installing\nOptional automatic updates\nReport a problem from the menu, without personal details"
       }
     }
   ]
