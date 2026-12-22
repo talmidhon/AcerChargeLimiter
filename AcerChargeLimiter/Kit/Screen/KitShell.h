@@ -19,6 +19,7 @@
 #include <winrt/Microsoft.UI.Xaml.Input.h>
 #include <winrt/Microsoft.UI.Xaml.Markup.h>
 #include <winrt/Microsoft.UI.Xaml.Media.h>
+#include <winrt/Microsoft.UI.Xaml.Media.Animation.h>
 #include <winrt/Windows.Graphics.h>
 #include <winrt/Windows.System.h>
 
@@ -69,6 +70,53 @@ namespace Kit
             return shell;
         }
 
+        /// הצורה הרחבה: המסך יושב בתוך תפריט הצד של התוכנה, ומה שבשלוש הנקודות עובר למסך ההגדרות.
+        static std::shared_ptr<Shell> Attach(winrt::Microsoft::UI::Xaml::Window const& window, winrt::Microsoft::UI::Xaml::Controls::NavigationView const& menu, ShellHost host)
+        {
+            auto shell = std::shared_ptr<Shell>(new Shell(window, std::move(host)));
+            shell->m_menu = menu;
+            shell->Build(Screen::WideWidth, Screen::WideHeight);
+            return shell;
+        }
+
+        /// רק בצורה הרחבה. action: הפעולה הראשית של הדף, ליד הכותרת.
+        /// דף רגיל ממלא את החלון וגולל בעצמו. דף ההגדרות גולל כולו, ומתחתיו מופיעות ההגדרות המשותפות ושורת הגרסה.
+        void ShowPage(std::wstring const& title, winrt::Microsoft::UI::Xaml::UIElement const& body, winrt::Microsoft::UI::Xaml::UIElement const& action = nullptr, bool settings = false)
+        {
+            namespace xaml = winrt::Microsoft::UI::Xaml;
+            namespace controls = xaml::Controls;
+            auto show = settings ? xaml::Visibility::Visible : xaml::Visibility::Collapsed;
+            auto fill = xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star);
+            auto fit = xaml::GridLengthHelper::Auto();
+            Find<controls::TextBlock>(L"TitleText").Text(title);
+            Find<controls::ContentPresenter>(L"HeaderEndHost").Content(action);
+            Find<controls::Grid>(L"EndPart").Visibility(show);
+            Find<controls::StackPanel>(L"SoftwarePart").Visibility(show);
+            Find<controls::RowDefinition>(L"BodyRow").Height(settings ? fit : fill);
+            Find<controls::RowDefinition>(L"EndRow").Height(settings ? fill : fit);
+            m_view.VerticalScrollMode(settings ? controls::ScrollMode::Auto : controls::ScrollMode::Disabled);
+            m_view.VerticalScrollBarVisibility(settings ? controls::ScrollBarVisibility::Auto : controls::ScrollBarVisibility::Disabled);
+            if (settings) ShowChoices();
+            Find<controls::ContentPresenter>(L"BodyHost").Content(body);
+            m_view.ChangeView(nullptr, 0.0, nullptr, true);
+        }
+
+        /// חלונית של התוכנה. נחשבת כמו חלונית של המסך המשותף, ולכן עדכון אוטומטי ממתין לה.
+        winrt::Windows::Foundation::IAsyncOperation<winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult> AskAsync(winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog)
+        {
+            auto self = shared_from_this();
+            auto result = winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult::None;
+            if (m_asking) co_return result;
+            dialog.XamlRoot(m_view.XamlRoot());
+            dialog.FlowDirection(m_direction);
+            dialog.RequestedTheme(m_view.ActualTheme());
+            m_asking = true;
+            try { result = co_await dialog.ShowAsync(); }
+            catch (winrt::hresult_error const& e) { m_host.log->Write(L"[ERR ] Dialog: " + std::wstring(e.message())); }
+            m_asking = false;
+            co_return result;
+        }
+
         /// הודעת התקלה שמעל התוכן.
         void ShowProblem(std::wstring const& title, std::wstring const& message = {})
         {
@@ -83,8 +131,6 @@ namespace Kit
         winrt::Windows::Foundation::IAsyncOperation<winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult> AskAsync(std::wstring title, std::wstring text, std::wstring close, std::wstring action = {}, bool preferAction = false)
         {
             namespace xaml = winrt::Microsoft::UI::Xaml;
-            auto self = shared_from_this();
-            if (m_asking) co_return xaml::Controls::ContentDialogResult::None;
             xaml::Controls::TextBlock block;
             block.Text(text);
             block.TextWrapping(xaml::TextWrapping::Wrap);
@@ -92,20 +138,12 @@ namespace Kit
             xaml::Controls::ScrollViewer scroll;
             scroll.Content(block);
             xaml::Controls::ContentDialog dialog;
-            dialog.XamlRoot(m_view.XamlRoot());
-            dialog.FlowDirection(m_direction);
-            dialog.RequestedTheme(m_view.ActualTheme());
             dialog.Title(winrt::box_value(title));
             dialog.Content(scroll);
             dialog.CloseButtonText(close);
             dialog.PrimaryButtonText(action);
             dialog.DefaultButton(preferAction ? xaml::Controls::ContentDialogButton::Primary : xaml::Controls::ContentDialogButton::Close);
-            m_asking = true;
-            auto result = xaml::Controls::ContentDialogResult::None;
-            try { result = co_await dialog.ShowAsync(); }
-            catch (winrt::hresult_error const& e) { m_host.log->Write(L"[ERR ] Dialog: " + std::wstring(e.message())); }
-            m_asking = false;
-            co_return result;
+            co_return co_await AskAsync(dialog);
         }
 
         winrt::fire_and_forget CheckUpdateAsync()
@@ -176,10 +214,25 @@ namespace Kit
             m_direction = rtl ? xaml::FlowDirection::RightToLeft : xaml::FlowDirection::LeftToRight;
             m_view = xaml::Markup::XamlReader::Load(Markup()).as<controls::ScrollViewer>();
 
-            auto body = m_window.Content();
-            m_window.Content(nullptr);
-            Find<controls::ContentPresenter>(L"BodyHost").Content(body);
-            m_window.Content(m_view);
+            if (m_menu)
+            {
+                auto content = m_window.Content().as<xaml::FrameworkElement>();
+                content.FlowDirection(m_direction);
+                content.Language(rtl ? L"he-IL" : L"en-US");
+                m_menu.Content(m_view);
+                m_host.subtitle.clear();
+            }
+            else
+            {
+                auto body = m_window.Content();
+                m_window.Content(nullptr);
+                Find<controls::ContentPresenter>(L"BodyHost").Content(body);
+                m_window.Content(m_view);
+            }
+
+            std::wstring command = GetCommandLineW();
+            for (auto [word, theme] : { std::pair{ L"--theme=light", xaml::ElementTheme::Light }, std::pair{ L"--theme=dark", xaml::ElementTheme::Dark } })
+                if (command.find(word) != std::wstring::npos) m_window.Content().as<xaml::FrameworkElement>().RequestedTheme(theme);
 
             m_window.Title(m_host.title);
             Find<controls::TextBlock>(L"TitleText").Text(m_host.title);
@@ -199,6 +252,7 @@ namespace Kit
             m_view.Loaded([weak, width, height](auto&&, auto&&) { if (auto self = weak.lock()) self->Fit(width, height); });
 
             Wire();
+            if (m_menu) WireWide();
             Log().detailed = DebugMode::IsOn(m_host.choices().debugUntil, time(nullptr));
             m_lastUse = GetTickCount64();
             m_timer = m_queue.CreateTimer();
@@ -224,8 +278,8 @@ namespace Kit
             window.Resize({ wide(width), high(height) });
             if (auto presenter = window.Presenter().try_as<windowing::OverlappedPresenter>())
             {
-                presenter.PreferredMinimumWidth(wide(Screen::MinWidth));
-                presenter.PreferredMinimumHeight(high(Screen::MinHeight));
+                presenter.PreferredMinimumWidth(wide(m_menu ? Screen::WideMinWidth : Screen::MinWidth));
+                presenter.PreferredMinimumHeight(high(m_menu ? Screen::WideMinHeight : Screen::MinHeight));
             }
             // בלי מסגרת מיקוד על כפתור לפני שהמשתמש פעל
             m_view.Focus(winrt::Microsoft::UI::Xaml::FocusState::Programmatic);
@@ -268,7 +322,7 @@ namespace Kit
                 self.m_host.save(choices);
                 self.Log().detailed = choices.debugUntil != 0;
             }));
-            Toggle(L"BetaToggle").Click(on([](Shell& self) { self.BetaAsync(); }));
+            Toggle(L"BetaToggle").Click(on([](Shell& self) { self.BetaAsync(self.Toggle(L"BetaToggle").IsChecked()); }));
             Find<controls::MenuFlyoutItem>(L"ReportItem").Click(on([](Shell& self) { self.ReportAsync(); }));
             Find<controls::Button>(L"UpdateButton").Click(on([](Shell& self) { self.InstallAsync(); }));
             Find<controls::HyperlinkButton>(L"WhatsNewButton").Click(on([](Shell& self) {
@@ -282,11 +336,72 @@ namespace Kit
 
         static void Open(wchar_t const* address) { winrt::Windows::System::Launcher::LaunchUriAsync(winrt::Windows::Foundation::Uri(address)); }
 
-        winrt::fire_and_forget BetaAsync()
+        /// מה שבצורה הצרה נמצא בתפריט שלוש הנקודות
+        void WireWide()
+        {
+            namespace xaml = winrt::Microsoft::UI::Xaml;
+            namespace controls = xaml::Controls;
+            Find<controls::Button>(L"MenuButton").Visibility(xaml::Visibility::Collapsed);
+            m_view.ContextFlyout(nullptr);
+            m_view.Background(nullptr);
+            xaml::Media::Animation::EntranceThemeTransition entrance;
+            entrance.FromHorizontalOffset(0);
+            entrance.FromVerticalOffset(12);
+            xaml::Media::Animation::TransitionCollection transitions;
+            transitions.Append(entrance);
+            Find<controls::ContentPresenter>(L"BodyHost").ContentTransitions(transitions);
+
+            auto weak = weak_from_this();
+            xaml::Input::KeyboardAccelerator refresh;
+            refresh.Key(winrt::Windows::System::VirtualKey::F5);
+            refresh.Invoked([weak](auto&&, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+                args.Handled(true);
+                auto self = weak.lock();
+                if (!self) return;
+                if (self->m_host.refresh) self->m_host.refresh();
+                self->CheckUpdateAsync();
+            });
+            auto root = Find<controls::Grid>(L"Root");
+            root.KeyboardAccelerators().Append(refresh);
+            root.KeyboardAcceleratorPlacementMode(xaml::Input::KeyboardAcceleratorPlacementMode::Hidden);
+
+            auto on = [weak](auto action) { return [weak, action](Object const&, xaml::RoutedEventArgs const&) { if (auto self = weak.lock(); self && !self->m_showing) action(*self); }; };
+            Switch(L"AutoSwitch").Toggled(on([](Shell& self) {
+                auto choices = self.m_host.choices();
+                choices.autoUpdate = self.Switch(L"AutoSwitch").IsOn();
+                self.m_host.save(choices);
+            }));
+            Switch(L"DebugSwitch").Toggled(on([](Shell& self) {
+                auto choices = self.m_host.choices();
+                choices.debugUntil = self.Switch(L"DebugSwitch").IsOn() ? DebugMode::Until(time(nullptr)) : 0;
+                self.m_host.save(choices);
+                self.Log().detailed = choices.debugUntil != 0;
+            }));
+            Switch(L"BetaSwitch").Toggled(on([](Shell& self) { self.BetaAsync(self.Switch(L"BetaSwitch").IsOn()); }));
+            Find<controls::Button>(L"ReportButton").Click(on([](Shell& self) { self.ReportAsync(); }));
+        }
+
+        winrt::Microsoft::UI::Xaml::Controls::ToggleSwitch Switch(wchar_t const* name) const { return Find<winrt::Microsoft::UI::Xaml::Controls::ToggleSwitch>(name); }
+
+        /// המתגים מראים את מה שנשמר, גם כשהמשתמש ביטל.
+        void ShowChoices()
+        {
+            auto choices = m_host.choices();
+            m_showing = true;
+            Switch(L"AutoSwitch").IsOn(choices.autoUpdate);
+            Switch(L"BetaSwitch").IsOn(choices.beta);
+            Switch(L"DebugSwitch").IsOn(DebugMode::IsOn(choices.debugUntil, time(nullptr)));
+            m_showing = false;
+        }
+
+        winrt::fire_and_forget BetaAsync(bool join)
         {
             auto self = shared_from_this();
-            bool join = Toggle(L"BetaToggle").IsChecked();
-            if (join && co_await AskAsync(Say(L"kit.beta"), Say(L"kit.beta.text"), Say(L"kit.cancel"), Say(L"kit.beta.join")) != winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult::Primary) co_return;
+            if (join && co_await AskAsync(Say(L"kit.beta"), Say(L"kit.beta.text"), Say(L"kit.cancel"), Say(L"kit.beta.join")) != winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult::Primary)
+            {
+                if (m_menu) ShowChoices();
+                co_return;
+            }
             auto choices = m_host.choices();
             choices.beta = join;
             m_host.save(choices);
@@ -431,13 +546,15 @@ namespace Kit
         ShellHost m_host;
         winrt::Microsoft::UI::Xaml::Window m_window;
         winrt::Microsoft::UI::Xaml::Controls::ScrollViewer m_view{ nullptr };
+        /// רק בצורה הרחבה
+        winrt::Microsoft::UI::Xaml::Controls::NavigationView m_menu{ nullptr };
         winrt::Microsoft::UI::Xaml::FlowDirection m_direction{ winrt::Microsoft::UI::Xaml::FlowDirection::RightToLeft };
         Queue m_queue;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_timer{ nullptr };
         HWND m_hwnd{ nullptr };
         UpdateService m_updates;
         std::wstring m_announced;
-        bool m_busy{ false }, m_again{ false }, m_asking{ false }, m_fitted{ false };
+        bool m_busy{ false }, m_again{ false }, m_asking{ false }, m_fitted{ false }, m_showing{ false };
         ULONGLONG m_nextCheck{ 0 }, m_lastUse{ 0 };
     };
 }

@@ -35,7 +35,7 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <Version Condition="'$(Version)' == ''">1.0.3</Version>
+    <Version Condition="'$(Version)' == ''">1.0.4</Version>
     <VersionFull>$(Version)</VersionFull>
     <VersionFull Condition="$([System.Version]::Parse('$(Version)').Revision) &lt; 0">$(Version).0</VersionFull>
     <VersionComma>$(VersionFull.Replace('.', ','))</VersionComma>
@@ -136,6 +136,7 @@
   <ItemGroup>
     <ClInclude Include="AcerBatteryService.h" />
     <ClInclude Include="AutoStartManager.h" />
+    <ClInclude Include="Elevation.h" />
     <ClInclude Include="AppState.h" />
     <ClInclude Include="Kit\KitIdentity.h" />
     <ClInclude Include="Kit\Native\KitCore.h" />

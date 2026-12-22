@@ -32,7 +32,8 @@ namespace AppState
 
     inline bool TestDark() { return TestMode() && GetEnvironmentVariableW(L"KIT_TEST_DARK", nullptr, 0) != 0; }
 
-    inline bool IsAdministrator() { return TestMode() || Kit::IsAdministrator(); }
+    // KIT_TEST_NO_ADMIN: עותק בדיקה שבו המשתמש לא נתן אישור מנהל
+    inline bool IsAdministrator() { return TestMode() ? GetEnvironmentVariableW(L"KIT_TEST_NO_ADMIN", nullptr, 0) == 0 : Kit::IsAdministrator(); }
 
     inline std::wstring const& Version()
     {

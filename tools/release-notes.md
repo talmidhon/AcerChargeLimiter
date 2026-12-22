@@ -2,8 +2,7 @@
 
 ## מה חדש
 
-- התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++
-- דגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P
+- התוכנה נפתחת גם בחשבון Windows שאינו מנהל, ומסבירה כשחסר אישור מנהל
 
 ## הורדה: `AcerChargeLimiter_Setup.exe`
 
@@ -14,8 +13,7 @@
 
 ## What's new
 
-- The app now opens without a separate Visual C++ installation
-- Another model confirmed working: Acer Aspire AG15-42P
+- The app now opens in a non-administrator Windows account, and explains when administrator approval is missing
 
 ## Download
 

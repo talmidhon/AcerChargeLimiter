@@ -2,6 +2,7 @@
 #include "App.xaml.h"
 #include "MainWindow.xaml.h"
 #include "AppState.h"
+#include "Elevation.h"
 
 #if __has_include("App.g.cpp")
 #include "App.g.cpp"
@@ -12,8 +13,6 @@ using namespace Microsoft::UI::Xaml;
 
 namespace winrt::AcerChargeLimiter::implementation
 {
-    static HANDLE g_hSingleInstanceMutex = NULL;
-
     struct EnumWindowData {
         HWND hwnd{ nullptr };
     };
@@ -31,25 +30,6 @@ namespace winrt::AcerChargeLimiter::implementation
         EnumWindowData data;
         EnumWindows(EnumInstanceWindowsProc, reinterpret_cast<LPARAM>(&data));
         return data.hwnd;
-    }
-
-    void SelfElevateAndExit()
-    {
-        wchar_t szPath[MAX_PATH];
-        if (GetModuleFileNameW(NULL, szPath, MAX_PATH))
-        {
-            SHELLEXECUTEINFOW sei = { sizeof(sei) };
-            sei.cbSize = sizeof(sei);
-            sei.lpVerb = L"runas";
-            sei.lpFile = szPath;
-            sei.hwnd = NULL;
-            sei.nShow = SW_NORMAL;
-
-            if (ShellExecuteExW(&sei))
-            {
-                ExitProcess(0);
-            }
-        }
     }
 
     App::App()
@@ -71,19 +51,7 @@ namespace winrt::AcerChargeLimiter::implementation
     {
         Kit::Texts::Use(AppState::TestLanguage());
 
-        SECURITY_DESCRIPTOR sd;
-        InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION);
-        SetSecurityDescriptorDacl(&sd, TRUE, NULL, FALSE);
-
-        SECURITY_ATTRIBUTES sa;
-        sa.nLength = sizeof(SECURITY_ATTRIBUTES);
-        sa.bInheritHandle = FALSE;
-        sa.lpSecurityDescriptor = &sd;
-
-        g_hSingleInstanceMutex = CreateMutexW(&sa, FALSE, (L"Local\\" + AppState::Name() + L"_SingleInstance_Mutex").c_str());
-        DWORD lastErr = GetLastError();
-
-        if (lastErr == ERROR_ALREADY_EXISTS || lastErr == ERROR_ACCESS_DENIED)
+        if (!Elevation::TakeInstance())
         {
             WriteLog(LogLevel::Info, L"An instance is already running. Requesting existing instance to restore window...");
 
@@ -107,12 +75,9 @@ namespace winrt::AcerChargeLimiter::implementation
             return;
         }
 
-        if (!AppState::IsAdministrator())
-        {
-            WriteLog(LogLevel::Info, L"Not running as admin. Triggering Self-Elevation...");
-            SelfElevateAndExit();
-            return;
-        }
+        // בלי אישור מנהל החלון נפתח בכל זאת, ומסביר מה חסר
+        const bool administrator = AppState::IsAdministrator();
+        if (!administrator) Elevation::RestartAsAdministrator();
 
         Kit::Shell::UseLook();
         window = make<MainWindow>();
@@ -131,7 +96,7 @@ namespace winrt::AcerChargeLimiter::implementation
             LocalFree(argv);
         }
 
-        if (!startMinimized) {
+        if (!startMinimized || !administrator) {
             window.Activate();
         }
     }
