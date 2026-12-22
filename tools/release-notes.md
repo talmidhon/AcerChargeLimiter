@@ -2,22 +2,20 @@
 
 ## מה חדש
 
-- עיצוב חדש, אחיד עם שאר התוכנות של talmidhon
-- מסך נקי יותר: המתג עצמו מראה אם המיטוב פעיל
-- "מה חדש" נפתח בלחיצה מתוך הודעת העדכון
+- התוכנה נפתחת גם במחשב שלא מותקן בו Visual C++
+- דגם נוסף שאושר שהוא עובד: Acer Aspire AG15-42P
 
 ## הורדה: `AcerChargeLimiter_Setup.exe`
 
 אם Windows מזהיר (הקובץ לא חתום): "מידע נוסף" ← "הפעל בכל זאת".
 
-הקובץ נבנה אוטומטית ב-GitHub מהקוד הפתוח שבמאגר: [אימות](https://github.com/talmidhon/AcerChargeLimiter/attestations)
+הקובץ נבנה אוטומטית ב-GitHub מהקוד שבמאגר: [אימות](https://github.com/talmidhon/AcerChargeLimiter/attestations)
 </div>
 
 ## What's new
 
-- New look, matching the other talmidhon apps
-- Cleaner window: the switch itself shows whether the limit is on
-- "What's new" opens from the update message
+- The app now opens without a separate Visual C++ installation
+- Another model confirmed working: Acer Aspire AG15-42P
 
 ## Download
 

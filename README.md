@@ -32,7 +32,7 @@
 
 מחשב נייד של Acer עם Windows 10 או 11, והרשאת מנהל.
 
-התוכנה נבדקה עד עכשיו על **Aspire A14-51M**. בדגמים אחרים היא תציג אם המחשב נתמך. ניסית על דגם אחר? אפשר [לדווח](https://github.com/talmidhon/AcerChargeLimiter/issues) אם זה עבד.
+התוכנה נבדקה עד עכשיו על **Aspire A14-51M** ועל **Aspire AG15-42P**. בדגמים אחרים היא תציג אם המחשב נתמך. ניסית על דגם אחר? אפשר [לדווח](https://github.com/talmidhon/AcerChargeLimiter/issues) אם זה עבד.
 
 ## משהו לא עובד?
 

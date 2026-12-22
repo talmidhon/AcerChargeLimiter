@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "files": {
     "AcerChargeLimiter/Kit/Native/KitCore.h": "6EA21A0B27666AF39F45198EBAAC888B5891663CC7477C0BCEEF2ACF57C303CE",
     "AcerChargeLimiter/Kit/Native/KitInstaller.h": "9ECB69ABF3E8C08C0B912A8101992D5FA1DA01188BFCA1CC1682E93C9E482F50",

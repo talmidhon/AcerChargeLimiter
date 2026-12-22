@@ -36,6 +36,7 @@ The following Acer laptop series have been verified to support direct WMI charge
 | Series | Tested Model | Status |
 | :--- | :--- | :---: |
 | **Acer Aspire** | `Aspire A14-51M` | Verified Working |
+| **Acer Aspire** | `Aspire AG15-42P` | Verified Working ([user report](https://github.com/talmidhon/AcerChargeLimiter/issues/2)) |
 
 > **Have a different Acer model?** If you test this application on your Acer laptop (Nitro, Predator, Swift, Aspire, TravelMate, Spin), please report compatibility via the app or open a GitHub Issue!
 

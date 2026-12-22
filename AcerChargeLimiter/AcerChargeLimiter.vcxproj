@@ -35,7 +35,7 @@
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <Version Condition="'$(Version)' == ''">1.0.2</Version>
+    <Version Condition="'$(Version)' == ''">1.0.3</Version>
     <VersionFull>$(Version)</VersionFull>
     <VersionFull Condition="$([System.Version]::Parse('$(Version)').Revision) &lt; 0">$(Version).0</VersionFull>
     <VersionComma>$(VersionFull.Replace('.', ','))</VersionComma>
@@ -115,8 +115,12 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- ספריות Visual C++ נכללות בתוך ה-EXE, כדי שלא יידרש להתקין אותן בנפרד. ה-UCRT הוא חלק מ-Windows ולכן נשאר משותף. -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
+      <IgnoreSpecificDefaultLibraries>%(IgnoreSpecificDefaultLibraries);libucrt.lib</IgnoreSpecificDefaultLibraries>
+      <AdditionalOptions>%(AdditionalOptions) /defaultlib:ucrt.lib</AdditionalOptions>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
