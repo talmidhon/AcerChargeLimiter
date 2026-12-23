@@ -13,6 +13,7 @@ R"kit(<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/pr
 <SolidColorBrush x:Key="AttentionBrush" Color="#8A4500"/>
 <SolidColorBrush x:Key="ErrorBrush" Color="#B42318"/>
 <SolidColorBrush x:Key="UnknownBrush" Color="#5B5B5B"/>
+<SolidColorBrush x:Key="QuietOverBrush" Color="#10000000"/>
 <SolidColorBrush x:Key="QuietPressedBrush" Color="#1C000000"/>
 </ResourceDictionary>
 <ResourceDictionary x:Key="Default">
@@ -21,6 +22,7 @@ R"kit(<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/pr
 <SolidColorBrush x:Key="AttentionBrush" Color="#FFC078"/>
 <SolidColorBrush x:Key="ErrorBrush" Color="#FF9999"/>
 <SolidColorBrush x:Key="UnknownBrush" Color="#B8B8B8"/>
+<SolidColorBrush x:Key="QuietOverBrush" Color="#14FFFFFF"/>
 <SolidColorBrush x:Key="QuietPressedBrush" Color="#24FFFFFF"/>
 </ResourceDictionary>
 <ResourceDictionary x:Key="HighContrast">
@@ -29,6 +31,7 @@ R"kit(<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/pr
 <SolidColorBrush x:Key="AttentionBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
 <SolidColorBrush x:Key="ErrorBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
 <SolidColorBrush x:Key="UnknownBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+<SolidColorBrush x:Key="QuietOverBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
 <SolidColorBrush x:Key="QuietPressedBrush" Color="{ThemeResource SystemColorButtonFaceColor}"/>
 </ResourceDictionary>
 </ResourceDictionary.ThemeDictionaries>
@@ -64,7 +67,7 @@ R"kit(<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/pr
 <VisualState x:Name="Normal"/>
 <VisualState x:Name="PointerOver">
 <VisualState.Setters>
-<Setter Target="ContentPresenter.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}"/>
+<Setter Target="ContentPresenter.Background" Value="{ThemeResource QuietOverBrush}"/>
 </VisualState.Setters>
 </VisualState>
 <VisualState x:Name="Pressed">
