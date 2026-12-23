@@ -38,6 +38,9 @@ namespace Kit
         std::wstring title, subtitle;
         std::function<MenuChoices()> choices;
         std::function<void(MenuChoices const&)> save;
+        /// רק בצורה הרחבה: האם המשתמש הקטין את החלון בפעם הקודמת, ושמירה של זה. בלעדיהם החלון נפתח תמיד מוגדל.
+        std::function<bool()> windowed;
+        std::function<void(bool)> keepWindowed;
         /// רענון מהתפריט או F5. בדיקת העדכון נעשית כאן.
         std::function<void()> refresh;
         /// שורות על מצב התוכנה לקובץ הדיווח.
@@ -246,6 +249,8 @@ namespace Kit
             SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, rtl ? style | WS_EX_LAYOUTRTL : style & ~(LONG_PTR)WS_EX_LAYOUTRTL);
             SetWindowPos(m_hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
+            if (m_menu) OpenWide(width, height);
+
             // השורה התחתונה נשארת בתחתית החלון
             m_view.SizeChanged([grid = Find<controls::Grid>(L"Root")](auto&&, xaml::SizeChangedEventArgs const& args) { grid.MinHeight(args.NewSize().Height); });
             auto weak = weak_from_this();
@@ -264,6 +269,27 @@ namespace Kit
 
         LogFile& Log() { return *m_host.log; }
 
+        /// נפתח מוגדל, או כמו שהמשתמש השאיר. הגודל הרגיל נקבע קודם, במרכז, בשביל מי שמקטין.
+        void OpenWide(int width, int height)
+        {
+            namespace windowing = winrt::Microsoft::UI::Windowing;
+            auto window = m_window.AppWindow();
+            double scale = GetDpiForWindow(m_hwnd) / 96.0;
+            auto area = windowing::DisplayArea::GetFromWindowId(window.Id(), windowing::DisplayAreaFallback::Primary).WorkArea();
+            int w = (std::min)((int)(width * scale), area.Width - 24), h = (std::min)((int)(height * scale), area.Height - 24);
+            window.MoveAndResize({ area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h });
+            auto presenter = window.Presenter().try_as<windowing::OverlappedPresenter>();
+            // לצילום התוכנה: תמיד באותו גודל, בלי לשנות את הבחירה השמורה
+            if (!presenter || std::wstring(GetCommandLineW()).find(L"--windowed") != std::wstring::npos) return;
+            if (!m_host.windowed || !m_host.windowed()) presenter.Maximize();
+            if (!m_host.windowed || !m_host.keepWindowed) return;
+            window.Changed([presenter, read = m_host.windowed, keep = m_host.keepWindowed](auto&&, windowing::AppWindowChangedEventArgs const& args) {
+                if (!args.DidSizeChange() || presenter.State() == windowing::OverlappedPresenterState::Minimized) return;
+                bool windowed = presenter.State() == windowing::OverlappedPresenterState::Restored;
+                if (read() != windowed) keep(windowed);
+            });
+        }
+
         /// הגדלים בעיצוב הם לפני ההגדלה של Windows.
         void Fit(int width, int height)
         {
@@ -275,7 +301,7 @@ namespace Kit
             auto area = windowing::DisplayArea::GetFromWindowId(window.Id(), windowing::DisplayAreaFallback::Primary).WorkArea();
             auto wide = [&](int size) { return (std::min)((int)(size * scale), area.Width - 24); };
             auto high = [&](int size) { return (std::min)((int)(size * scale), area.Height - 24); };
-            window.Resize({ wide(width), high(height) });
+            if (!m_menu) window.Resize({ wide(width), high(height) });
             if (auto presenter = window.Presenter().try_as<windowing::OverlappedPresenter>())
             {
                 presenter.PreferredMinimumWidth(wide(m_menu ? Screen::WideMinWidth : Screen::MinWidth));
