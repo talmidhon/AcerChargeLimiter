@@ -1,19 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>מגביל טעינה Acer</title>
-<defs>
-<linearGradient id="face" gradientUnits="userSpaceOnUse" x1="230" y1="170" x2="800" y2="850"><stop stop-color="#46E9EF"/><stop offset=".3" stop-color="#1DCAE8"/><stop offset=".64" stop-color="#176BDA"/><stop offset="1" stop-color="#7044DA"/></linearGradient>
-<linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="230" y1="200" x2="820" y2="870"><stop stop-color="#159DE0"/><stop offset=".5" stop-color="#1757C4"/><stop offset="1" stop-color="#532FBE"/></linearGradient>
-<linearGradient id="light" gradientUnits="userSpaceOnUse" x1="300" y1="260" x2="700" y2="800"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EBFF"/></linearGradient>
-<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="300" cy="230" r="420"><stop stop-color="#C0F8FF" stop-opacity=".4"/><stop offset="1" stop-color="#C0F8FF" stop-opacity="0"/></radialGradient>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dy="24" stdDeviation="23" flood-color="#193C88" flood-opacity=".18"/></filter>
-<filter id="glyph" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dy="10" stdDeviation="10" flood-color="#193C88" flood-opacity=".26"/></filter>
-<path id="s" d="M394 184Q394 140 438 140H562Q606 140 606 184V226H650Q750 226 750 326V764Q750 864 650 864H350Q250 864 250 764V326Q250 226 350 226H394Z"/>
-<clipPath id="c"><use href="#s"/></clipPath>
-</defs>
-<g filter="url(#shadow)">
-<use href="#s" transform="translate(24 22)" fill="url(#edge)"/>
-<use href="#s" fill="url(#face)"/>
-<use href="#s" fill="url(#glow)"/><g clip-path="url(#c)"><use href="#s" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="20"/></g>
-<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path transform="translate(676 706)" d="M0 -175C45 -140 95 -122 150 -118V10C150 95 85 150 0 182C-85 150 -150 95 -150 10V-118C-95 -122 -45 -140 0 -175Z" fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round"/></mask><g filter="url(#glyph)"><g mask="url(#m)"><g fill="#fff" fill-opacity="0.28"><rect x="334" y="310" width="332" height="78" rx="28"/></g><g fill="url(#light)"><rect x="334" y="410" width="332" height="78" rx="28"/><rect x="334" y="510" width="332" height="78" rx="28"/><rect x="334" y="610" width="332" height="78" rx="28"/><rect x="334" y="710" width="332" height="78" rx="28"/></g></g></g><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9A73F6"/><stop offset="1" stop-color="#5A35CC"/></linearGradient><g filter="url(#glyph)"><g transform="translate(676 706)"><path d="M0 -175C45 -140 95 -122 150 -118V10C150 95 85 150 0 182C-85 150 -150 95 -150 10V-118C-95 -122 -45 -140 0 -175Z" fill="#fff" stroke="#fff" stroke-width="44" stroke-linejoin="round"/><path d="M0 -175C45 -140 95 -122 150 -118V10C150 95 85 150 0 182C-85 150 -150 95 -150 10V-118C-95 -122 -45 -140 0 -175Z" fill="url(#sg)"/><path d="M-68 4L-20 52L70 -46" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></g></g>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>מגביל הטעינה של Acer</title>
+  <defs>
+    <linearGradient id="acGrad" x1="244" y1="140" x2="742" y2="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3FE5F4"/>
+      <stop offset=".35" stop-color="#18B8EC"/>
+      <stop offset=".70" stop-color="#1F67E6"/>
+      <stop offset="1" stop-color="#6F39E3"/>
+    </linearGradient>
+    <linearGradient id="acShieldG" x1="0" y1="-160" x2="0" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9B6BFF"/>
+      <stop offset="1" stop-color="#5B2FD6"/>
+    </linearGradient>
+    <path id="acSh" d="M0 -164C44 -130 94 -112 146 -108V16C146 96 82 150 0 182C-82 150 -146 96 -146 16V-108C-94 -112 -44 -130 0 -164Z"/>
+    <mask id="acMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <use href="#acSh" transform="translate(690 704)" fill="#000" stroke="#000" stroke-width="44" stroke-linejoin="round"/>
+    </mask>
+    
+    <filter id="win11Elev" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#12255E" flood-opacity=".08"/>
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#132766" flood-opacity=".18"/>
+    </filter>
+  </defs>
+  <g filter="url(#win11Elev)">
+    <path d="M388 182Q388 140 430 140H556Q598 140 598 182V222H642Q742 222 742 322V760Q742 860 642 860H344Q244 860 244 760V322Q244 222 344 222H388Z" fill="url(#acGrad)"/>
+    <g mask="url(#acMask)">
+      <rect x="328" y="308" width="330" height="76" rx="26" fill="#FFFFFF" fill-opacity=".28"/>
+      <rect x="328" y="406" width="330" height="76" rx="26" fill="#FFFFFF"/>
+      <rect x="328" y="504" width="330" height="76" rx="26" fill="#FFFFFF"/>
+      <rect x="328" y="602" width="330" height="76" rx="26" fill="#FFFFFF"/>
+      <rect x="328" y="700" width="330" height="76" rx="26" fill="#FFFFFF"/>
+    </g>
+    <g transform="translate(690 704)">
+      <use href="#acSh" fill="url(#acShieldG)" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"/>
+      <use href="#acSh" fill="url(#acShieldG)"/>
+      <path d="M-64 8L-16 56L68 -42" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
 </svg>
