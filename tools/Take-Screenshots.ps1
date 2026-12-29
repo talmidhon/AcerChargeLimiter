@@ -71,25 +71,26 @@ function New-Rounded([double]$X, [double]$Y, [double]$W, [double]$H, [double]$R)
   $path.AddArc($X, $Y, $d, $d, 180, 90); $path.AddArc($X + $W - $d, $Y, $d, $d, 270, 90)
   $path.AddArc($X + $W - $d, $Y + $H - $d, $d, $d, 0, 90); $path.AddArc($X, $Y + $H - $d, $d, $d, 90, 90); $path.CloseFigure(); $path
 }
-# 1600x1000: מעבר הצבע של תלמידהון, צל, והחלון עם פינות מעוגלות
+# החלון ממלא את התמונה: מסביבו רק שוליים דקים במעבר הצבע של תלמידהון, צל עדין ופינות מעוגלות. רוחב עד 1600
 function New-Picture([Drawing.Bitmap]$Window) {
-  $made = [Drawing.Bitmap]::new(1600, 1000, [Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [Drawing.Graphics]::FromImage($made)
+  $edge = 28
+  $scale = [Math]::Min([double]1, [double](1600 - 2 * $edge) / $Window.Width); $w = [int][Math]::Round($Window.Width * $scale); $h = [int][Math]::Round($Window.Height * $scale)
+  $W0 = $w + 2 * $edge; $H0 = $h + 2 * $edge; $x = $edge; $y = $edge
+  $made = [Drawing.Bitmap]::new($W0, $H0, [Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [Drawing.Graphics]::FromImage($made)
   $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
-  $back = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0, 0), [Drawing.Point]::new(1600, 1000), [Drawing.Color]::Black, [Drawing.Color]::Black)
+  $back = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0, 0), [Drawing.Point]::new($W0, $H0), [Drawing.Color]::Black, [Drawing.Color]::Black)
   $blend = [Drawing.Drawing2D.ColorBlend]::new(3)
   $blend.Colors = '#2DD9CF', '#3B82F6', '#7C4DFF' | ForEach-Object { [Drawing.ColorTranslator]::FromHtml($_) }; $blend.Positions = [single[]](0, 0.5, 1)
-  $back.InterpolationColors = $blend; $g.FillRectangle($back, 0, 0, 1600, 1000)
-  $scale = [Math]::Min([double]1, [Math]::Min([double]1240 / $Window.Width, [double]840 / $Window.Height)); $w = [Math]::Round($Window.Width * $scale); $h = [Math]::Round($Window.Height * $scale)
-  $x = [Math]::Round((1600 - $w) / 2); $y = [Math]::Round((1000 - $h) / 2)
-  for ($i = 40; $i -gt 0; $i -= 2) {
-    $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(5, 0, 0, 40)); $g.FillPath($brush, (New-Rounded ($x - $i) ($y - $i + 18) ($w + 2 * $i) ($h + 2 * $i) (14 + $i))); $brush.Dispose()
+  $back.InterpolationColors = $blend; $g.FillRectangle($back, 0, 0, $W0, $H0)
+  for ($i = 20; $i -gt 0; $i -= 2) {
+    $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(4, 0, 0, 40)); $g.FillPath($brush, (New-Rounded ($x - $i) ($y - $i + 6) ($w + 2 * $i) ($h + 2 * $i) (14 + $i))); $brush.Dispose()
   }
   $small = [Drawing.Bitmap]::new([int]$w, [int]$h); $sg = [Drawing.Graphics]::FromImage($small); $sg.InterpolationMode = 'HighQualityBicubic'; $sg.PixelOffsetMode = 'HighQuality'
   $sg.DrawImage($Window, 0, 0, [int]$w, [int]$h); $sg.Dispose()
   $fill = [Drawing.TextureBrush]::new($small); $fill.TranslateTransform($x, $y); $g.FillPath($fill, (New-Rounded $x $y $w $h 14))
   $g.Dispose(); $small.Dispose()
   # הרקע חייב להיראות מכל הצדדים, אחרת החלון נחתך
-  foreach ($at in @(5, 5), @(1594, 994), @(800, 20), @(800, 980), @(20, 500), @(1580, 500)) {
+  foreach ($at in @(5, 5), @(($W0 - 6), ($H0 - 6)), @(($W0 / 2), 6), @(($W0 / 2), ($H0 - 6)), @(6, ($H0 / 2)), @(($W0 - 7), ($H0 / 2))) {
     $c = $made.GetPixel($at[0], $at[1])
     if ($c.GetSaturation() -lt 0.5) { throw 'החלון נחתך בתמונה' }
   }

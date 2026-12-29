@@ -43,6 +43,8 @@ namespace Kit
         std::function<void(bool)> keepWindowed;
         /// רענון מהתפריט או F5. בדיקת העדכון נעשית כאן.
         std::function<void()> refresh;
+        /// רק בצורה הרחבה: מעבר למסך ההגדרות, בשביל Ctrl+, . בלעדיו הקיצור לא קיים.
+        std::function<void()> openSettings;
         /// שורות על מצב התוכנה לקובץ הדיווח.
         std::function<Texts::Values()> facts;
         /// תוספת לפקודה של המתקין.
@@ -103,6 +105,11 @@ namespace Kit
             Find<controls::ContentPresenter>(L"BodyHost").Content(body);
             m_view.ChangeView(nullptr, 0.0, nullptr, true);
         }
+
+        /// רק בצורה הרחבה. קיצורי המקשים של התוכנה (מקשים, תיאור), לרשימה ש-F1 מציג. הקיצורים של המסך המשותף נוספים לבד.
+        std::vector<std::pair<std::wstring, std::wstring>> shortcuts;
+        /// כשהתוכנה קולטת הקלדה, למשל בתרגיל: F1, F5 ו-Ctrl+, לא עושים כלום.
+        bool shortcutsOff{ false };
 
         /// חלונית של התוכנה. נחשבת כמו חלונית של המסך המשותף, ולכן עדכון אוטומטי ממתין לה.
         winrt::Windows::Foundation::IAsyncOperation<winrt::Microsoft::UI::Xaml::Controls::ContentDialogResult> AskAsync(winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog)
@@ -378,17 +385,16 @@ namespace Kit
             Find<controls::ContentPresenter>(L"BodyHost").ContentTransitions(transitions);
 
             auto weak = weak_from_this();
-            xaml::Input::KeyboardAccelerator refresh;
-            refresh.Key(winrt::Windows::System::VirtualKey::F5);
-            refresh.Invoked([weak](auto&&, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args) {
-                args.Handled(true);
-                auto self = weak.lock();
-                if (!self) return;
-                if (self->m_host.refresh) self->m_host.refresh();
-                self->CheckUpdateAsync();
+            using winrt::Windows::System::VirtualKey;
+            using winrt::Windows::System::VirtualKeyModifiers;
+            AddShortcut(VirtualKey::F5, VirtualKeyModifiers::None, [](Shell& self) {
+                if (self.m_host.refresh) self.m_host.refresh();
+                self.CheckUpdateAsync();
             });
+            AddShortcut(VirtualKey::F1, VirtualKeyModifiers::None, [](Shell& self) { self.ShowShortcutsAsync(); });
+            // VK_OEM_COMMA: אין לו שם ב-VirtualKey
+            if (m_host.openSettings) AddShortcut(static_cast<VirtualKey>(VK_OEM_COMMA), VirtualKeyModifiers::Control, [](Shell& self) { self.m_host.openSettings(); });
             auto root = Find<controls::Grid>(L"Root");
-            root.KeyboardAccelerators().Append(refresh);
             root.KeyboardAcceleratorPlacementMode(xaml::Input::KeyboardAcceleratorPlacementMode::Hidden);
 
             auto on = [weak](auto action) { return [weak, action](Object const&, xaml::RoutedEventArgs const&) { if (auto self = weak.lock(); self && !self->m_showing) action(*self); }; };
@@ -405,6 +411,66 @@ namespace Kit
             }));
             Switch(L"BetaSwitch").Toggled(on([](Shell& self) { self.BetaAsync(self.Switch(L"BetaSwitch").IsOn()); }));
             Find<controls::Button>(L"ReportButton").Click(on([](Shell& self) { self.ReportAsync(); }));
+        }
+
+        template <typename Action> void AddShortcut(winrt::Windows::System::VirtualKey key, winrt::Windows::System::VirtualKeyModifiers modifiers, Action action)
+        {
+            namespace input = winrt::Microsoft::UI::Xaml::Input;
+            input::KeyboardAccelerator accelerator;
+            accelerator.Key(key);
+            accelerator.Modifiers(modifiers);
+            accelerator.Invoked([weak = weak_from_this(), action](auto&&, input::KeyboardAcceleratorInvokedEventArgs const& args) {
+                args.Handled(true);
+                if (auto self = weak.lock(); self && !self->shortcutsOff && !self->m_asking) action(*self);
+            });
+            Find<winrt::Microsoft::UI::Xaml::Controls::Grid>(L"Root").KeyboardAccelerators().Append(accelerator);
+        }
+
+        winrt::fire_and_forget ShowShortcutsAsync()
+        {
+            namespace xaml = winrt::Microsoft::UI::Xaml;
+            namespace controls = xaml::Controls;
+            auto self = shared_from_this();
+            auto rows = shortcuts;
+            if (m_host.openSettings) rows.emplace_back(L"Ctrl+,", Say(L"kit.shortcuts.settings"));
+            rows.emplace_back(L"F5", Say(L"kit.refresh"));
+            rows.emplace_back(L"F1", Say(L"kit.shortcuts"));
+
+            controls::Grid table;
+            table.ColumnSpacing(32);
+            table.RowSpacing(8);
+            table.MinWidth(280);
+            controls::ColumnDefinition first, second;
+            first.Width(xaml::GridLengthHelper::FromValueAndType(1, xaml::GridUnitType::Star));
+            second.Width(xaml::GridLengthHelper::Auto());
+            table.ColumnDefinitions().Append(first);
+            table.ColumnDefinitions().Append(second);
+            for (int row = 0; row < (int)rows.size(); row++)
+            {
+                controls::RowDefinition line;
+                line.Height(xaml::GridLengthHelper::Auto());
+                table.RowDefinitions().Append(line);
+                controls::TextBlock text, keys;
+                text.Text(rows[row].second);
+                text.TextWrapping(xaml::TextWrapping::Wrap);
+                // שמות מקשים נקראים משמאל לימין
+                keys.Text(rows[row].first);
+                keys.FlowDirection(xaml::FlowDirection::LeftToRight);
+                keys.Opacity(0.7);
+                controls::Grid::SetRow(text, row);
+                controls::Grid::SetRow(keys, row);
+                controls::Grid::SetColumn(keys, 1);
+                table.Children().Append(text);
+                table.Children().Append(keys);
+            }
+            controls::ScrollViewer scroll;
+            scroll.Content(table);
+            controls::ContentDialog dialog;
+            dialog.Title(winrt::box_value(Say(L"kit.shortcuts")));
+            dialog.Content(scroll);
+            dialog.CloseButtonText(Say(L"kit.close"));
+            dialog.DefaultButton(controls::ContentDialogButton::Close);
+            co_await AskAsync(dialog);
         }
 
         winrt::Microsoft::UI::Xaml::Controls::ToggleSwitch Switch(wchar_t const* name) const { return Find<winrt::Microsoft::UI::Xaml::Controls::ToggleSwitch>(name); }
